@@ -119,14 +119,15 @@ export default function AdvanceReceipt({
       ) : (
         /* ── A4 / A5 sheet ───────────────────────────── */
         <div className={`w-full ${PAGE[format].width} bg-white text-black rounded-2xl print:rounded-none border border-black/10 print:border-0 shadow-xl print:shadow-none ${format === "a5" ? "p-6 text-[11px]" : "p-10 text-sm"}`}>
-          <div className="flex flex-wrap items-start justify-between gap-6 pb-5 border-b-2 border-[var(--brand-primary)]">
-            <div className="flex items-start gap-4 min-w-0">
-              <div className={`${format === "a5" ? "h-14 max-w-[140px]" : "h-20 max-w-[200px]"} shrink-0 flex items-center`}>
+          <div className="flex items-start justify-between gap-4 pb-5 border-b-2 border-[var(--brand-primary)]">
+            {/* shop (left) — bill title, number and dates stay on the right */}
+            <div className="flex items-start gap-3 min-w-0 flex-1">
+              <div className={`${format === "a5" ? "h-12 max-w-[110px]" : "h-16 max-w-[150px]"} shrink-0 flex items-center`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={shop.logoOnLight} alt={`${shop.shopName} logo`} className="max-h-full max-w-full object-contain" />
               </div>
               <div className="min-w-0">
-                <h1 className={`${format === "a5" ? "text-lg" : "text-2xl"} font-black text-[var(--brand-primary-dark)] uppercase tracking-tight`}>{shop.shopName}</h1>
+                <h1 className={`${format === "a5" ? "text-base" : "text-xl"} font-black text-[var(--brand-primary-dark)] uppercase tracking-tight leading-tight`}>{shop.shopName}</h1>
                 {shop.ownerName && <p className="font-semibold text-black/70">{shop.ownerName}</p>}
                 {shop.address && <p className="flex items-start gap-1 text-black/60 mt-0.5"><MapPin className="w-3 h-3 mt-0.5 shrink-0" />{shop.address}</p>}
                 <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-black/70">
@@ -136,8 +137,8 @@ export default function AdvanceReceipt({
                 </div>
               </div>
             </div>
-            <div className="text-right">
-              <p className={`${format === "a5" ? "text-base" : "text-xl"} font-black uppercase text-[var(--brand-primary-dark)]`}>{title}</p>
+            <div className="text-right shrink-0">
+              <p className={`${format === "a5" ? "text-sm" : "text-lg"} font-black uppercase text-[var(--brand-primary-dark)] whitespace-nowrap`}>{title}</p>
               <p className="font-mono text-black/60">#{o.id}</p>
               <p className="mt-2 text-black/60">Date: <b className="text-black">{day(o.created_at)}</b></p>
               <p className="text-black/60">Status: <b className="text-black">{o.status}</b></p>

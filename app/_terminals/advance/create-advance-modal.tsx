@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Clock, Loader2, MessageCircle, Plus, Printer, X } from "lucide-react";
-import { balanceDue, cgstSgst, describePayment, round2, type AdvanceItem, type AdvanceOrder } from "@/lib/payments";
+import { Clock, Loader2, X } from "lucide-react";
+import { balanceDue, cgstSgst, round2, type AdvanceItem, type AdvanceOrder } from "@/lib/payments";
 import PaymentPicker, { initialPayState, payStateError, splitParts, type PayState } from "./payment-picker";
 import { advanceMessage } from "@/lib/whatsapp-message";
-import { PrintSettingsModal, inr, shareOnWhatsApp, type AdvanceActions, type AdvanceBranch } from "./shared";
+import BillGeneratedModal from "@/app/_terminals/bill-generated-modal";
+import { PrintSettingsModal, PreviewModal, fmtDate, inr, shareOnWhatsApp, type AdvanceActions, type AdvanceBranch } from "./shared";
 
 export type AdvanceCart = {
   customerName: string;
@@ -47,6 +48,7 @@ export default function CreateAdvanceModal({
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<AdvanceOrder | null>(null);
   const [printing, setPrinting] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
 
   const amount = Number(deposit) || 0;
   const payError = payStateError(pay, amount);
@@ -84,15 +86,47 @@ export default function CreateAdvanceModal({
 
   const receiptUrl = saved ? `${branch.receiptBase}/${saved.id}` : "";
 
-  const whatsapp = () => {
-    if (!saved) return;
-    shareOnWhatsApp(saved.customer_phone, advanceMessage(saved, branch.shopName, `${window.location.origin}${receiptUrl}`).split("\n"));
-  };
+
+  if (saved) {
+    const dep = saved.payments[0];
+    const parts = [dep?.cash && `Cash ${inr(dep.cash)}`, dep?.gpay && `UPI ${inr(dep.gpay)}`, dep?.card && `Card ${inr(dep.card)}`].filter(Boolean).join(" + ");
+    return (
+      <>
+        <BillGeneratedModal
+          title="Advance Order Saved"
+          badge="Deposit"
+          bill={{
+            id: saved.id,
+            isGst: saved.is_gst,
+            paymentMethod: dep?.mode ?? "CASH",
+            grandTotal: saved.total_amount,
+            amountReceived: saved.deposit_amount,
+            items: saved.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price })),
+            customerPhone: saved.customer_phone,
+          }}
+          rows={[
+            { label: "Order Total", value: inr(saved.total_amount), big: true },
+            { label: "Deposit Paid", value: inr(saved.deposit_amount), sub: dep?.mode === "SPLIT" ? parts : undefined },
+          ]}
+          highlight={{ label: "Balance Due", value: inr(balanceDue(saved)) }}
+          note={saved.delivery_date ? `Delivery on ${fmtDate(saved.delivery_date)}. Not counted as revenue until the balance is paid.` : "Not counted as revenue until the balance is paid."}
+          onPrint={() => setPrinting(true)}
+          onView={() => setPreviewing(true)}
+          onWhatsApp={(phone) =>
+            shareOnWhatsApp(phone, advanceMessage(saved, branch.shopName, `${window.location.origin}${receiptUrl}`).split("\n"))
+          }
+          onNewSale={onClose}
+        />
+        {previewing && <PreviewModal url={receiptUrl} onClose={() => setPreviewing(false)} onPrint={() => setPrinting(true)} />}
+        {printing && <PrintSettingsModal url={receiptUrl} onClose={() => setPrinting(false)} />}
+      </>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-[110] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={saved ? onClose : undefined}>
+    <div className="fixed inset-0 z-[110] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
-        {!saved ? (
+        {(
           <>
             <div className="flex items-start justify-between px-6 pt-6 pb-4 border-b border-black/5">
               <div>
@@ -171,41 +205,8 @@ export default function CreateAdvanceModal({
               </button>
             </div>
           </>
-        ) : (
-          <div className="p-6 space-y-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="flex items-center gap-2 text-2xl font-black tracking-tight">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-600" /> Advance order saved
-                </h2>
-                <p className="mt-1 font-mono text-xs font-bold text-[var(--brand-primary-dark)]">#{saved.id}</p>
-              </div>
-              <span className="px-2 py-1 rounded-md bg-amber-100 text-amber-800 text-[10px] font-black uppercase tracking-wider">Deposit</span>
-            </div>
-            <div className="rounded-2xl border border-black/10 p-5 space-y-3">
-              <p className="text-[11px] font-black uppercase tracking-wider text-black/45">Advance receipt — {saved.customer_name}</p>
-              <Row k="Order total" v={inr(saved.total_amount)} big />
-              <Row k={`Deposit paid · ${describePayment(saved.payments[0])}`} v={inr(saved.deposit_amount)} green />
-              <div className="flex justify-between items-center rounded-xl bg-red-50 border border-red-200 px-4 py-3">
-                <span className="text-sm font-bold text-red-800">Balance due</span>
-                <span className="text-xl font-black text-red-800">{inr(balanceDue(saved))}</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button onClick={() => setPrinting(true)} className="h-11 rounded-xl border border-black/15 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 hover:bg-black/5 cursor-pointer">
-                <Printer className="w-4 h-4" /> Print
-              </button>
-              <button onClick={whatsapp} className="h-11 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer">
-                <MessageCircle className="w-4 h-4" /> WhatsApp
-              </button>
-              <button onClick={onClose} className="h-11 rounded-xl bg-black text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer">
-                <Plus className="w-4 h-4" /> New sale
-              </button>
-            </div>
-          </div>
         )}
       </div>
-      {printing && saved && <PrintSettingsModal url={receiptUrl} onClose={() => setPrinting(false)} />}
     </div>
   );
 }

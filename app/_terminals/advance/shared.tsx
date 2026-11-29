@@ -160,3 +160,31 @@ export function shareOnWhatsApp(phone: string, lines: string[]) {
   if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) window.location.href = url;
   else window.open(url, "_blank");
 }
+
+/** In-app preview of an invoice/receipt page, with Print and "open full page". */
+export function PreviewModal({ url, onClose, onPrint }: { url: string; onClose: () => void; onPrint: () => void }) {
+  const id = url.split("/").pop();
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[400] flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150" onClick={onClose}>
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[92vh] sm:h-[88vh] flex flex-col overflow-hidden border border-neutral-300" onClick={(e) => e.stopPropagation()}>
+        <div className="px-4 py-2.5 flex justify-between items-center bg-neutral-900 text-white shrink-0">
+          <h3 className="font-bold text-xs uppercase tracking-wider flex items-center gap-2">
+            <Printer className="w-3.5 h-3.5 text-neutral-300" /> Invoice preview • #{id}
+          </h3>
+          <div className="flex items-center gap-2">
+            <button onClick={onPrint} className="text-[11px] font-semibold text-neutral-300 hover:text-white px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded cursor-pointer">
+              Print
+            </button>
+            <a href={url} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-neutral-300 hover:text-white px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded">
+              Open full page ↗
+            </a>
+            <button onClick={onClose} className="w-7 h-7 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded cursor-pointer" aria-label="Close preview">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+        <iframe src={url} className="flex-1 w-full border-none bg-neutral-100" title={`Preview ${id}`} />
+      </div>
+    </div>
+  );
+}

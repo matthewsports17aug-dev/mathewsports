@@ -1,13 +1,15 @@
 import type { StoredOrder } from "@/lib/db";
 import type { ShopProfile } from "@/lib/shop";
-import { cgstSgst, describePayment } from "@/lib/payments";
+import { cgstSgst, type AdvanceOrder } from "@/lib/payments";
+import { invoicePayments } from "./invoice-sheet";
 import ReceiptToolbar from "./receipt-toolbar";
 import type { ReceiptFormat } from "./advance-receipt";
 
 const inr = (v: number) => "₹" + (v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** A normal bill on a 58 mm / 80 mm thermal roll. */
-export default function InvoiceThermal({ order: o, shop, format }: { order: StoredOrder; shop: ShopProfile; format: ReceiptFormat }) {
+export default function InvoiceThermal({ order: o, shop, format, advance = null }: { order: StoredOrder; shop: ShopProfile; format: ReceiptFormat; advance?: AdvanceOrder | null }) {
+  const payments = invoicePayments(o, advance);
   const gstLine = o.order_items.find((i) => i.snapshot_name.startsWith("GST ("));
   const items = o.order_items.filter((i) => !i.snapshot_name.startsWith("GST ("));
   const gstAmount = gstLine ? gstLine.snapshot_price * gstLine.quantity : 0;
@@ -55,13 +57,13 @@ export default function InvoiceThermal({ order: o, shop, format }: { order: Stor
         {o.delivery_fee > 0 && <Row l="Delivery" r={inr(o.delivery_fee)} />}
         <Row l="TOTAL" r={inr(o.grand_total)} bold />
         <Dash />
-        {(o.advance_paid ?? 0) > 0 && (
-          <>
-            <Row l="Advance paid" r={inr(o.advance_paid ?? 0)} />
-            <Row l="Balance paid" r={inr(o.grand_total - (o.advance_paid ?? 0))} />
-          </>
-        )}
-        <p>Paid by: {describePayment({ mode: o.payment_mode ?? "CASH", cash: o.split_cash ?? 0, gpay: o.split_gpay ?? 0, card: o.split_card ?? 0 })}</p>
+        {payments.map((p, k) => (
+          <div key={k}>
+            <Row l={p.label} r={inr(p.amount)} />
+            {p.detail && <p className="pl-2 text-[0.9em]">({p.detail})</p>}
+          </div>
+        ))}
+        <Row l="TOTAL PAID" r={inr(o.grand_total)} bold />
         <Dash />
         <p className="text-center">Thank you for shopping!</p>
       </div>

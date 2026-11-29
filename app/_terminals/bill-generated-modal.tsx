@@ -24,7 +24,7 @@ const WhatsAppIcon = () => (
   </svg>
 );
 
-/** "Bill Generated" — shown after Complete Sale. */
+/** "Bill Generated" — shown after Complete Sale, balance collection and advance booking. */
 export default function BillGeneratedModal({
   bill,
   onPrint,
@@ -33,6 +33,10 @@ export default function BillGeneratedModal({
   onNewSale,
   note,
   newSaleLabel = "New sale",
+  title = "Bill Generated",
+  badge,
+  rows,
+  highlight,
 }: {
   bill: GeneratedBill;
   onPrint: () => void;
@@ -43,6 +47,14 @@ export default function BillGeneratedModal({
   /** Extra line under the receipt (e.g. advance already paid). */
   note?: string;
   newSaleLabel?: string;
+  /** Heading (e.g. "Advance Order Saved"). */
+  title?: string;
+  /** Tag beside the heading; defaults to GST / Non-GST. */
+  badge?: string;
+  /** Replaces the Grand Total / Amount Received lines. */
+  rows?: { label: string; value: string; big?: boolean; sub?: string }[];
+  /** Replaces the Balance Returned box. */
+  highlight?: { label: string; value: string };
 }) {
   const [askPhone, setAskPhone] = useState(false);
   const [phone, setPhone] = useState(bill.customerPhone || "");
@@ -69,9 +81,9 @@ export default function BillGeneratedModal({
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-black/10">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-xl font-black text-black tracking-tight leading-none">Bill Generated</h2>
+              <h2 className="text-xl font-black text-black tracking-tight leading-none">{title}</h2>
               <span className="px-2 py-0.5 rounded bg-black/[0.06] text-[9px] font-black uppercase tracking-wider text-black">
-                {bill.isGst ? "GST" : "Non-GST"}
+                {badge ?? (bill.isGst ? "GST" : "Non-GST")}
               </span>
             </div>
             <p className="mt-1 font-mono text-[11px] font-bold text-[var(--brand-primary-dark)]">#{bill.id}</p>
@@ -89,18 +101,21 @@ export default function BillGeneratedModal({
               {modeLabel(bill.paymentMethod)}
             </span>
           </div>
-          <div className="flex justify-between items-baseline mt-2">
-            <span className="text-xs font-semibold text-black/70">Grand Total</span>
-            <span className="text-lg font-black text-black">{inr(bill.grandTotal)}</span>
-          </div>
-          <div className="flex justify-between items-baseline mt-1">
-            <span className="text-xs font-semibold text-black/70">Amount Received</span>
-            <span className="text-sm font-black text-black">{inr(bill.amountReceived)}</span>
-          </div>
-          {splitParts.length > 0 && <p className="text-right text-[10px] font-semibold text-black/45">{splitParts.join(" + ")}</p>}
+          {(rows ?? [
+            { label: "Grand Total", value: inr(bill.grandTotal), big: true },
+            { label: "Amount Received", value: inr(bill.amountReceived), sub: splitParts.join(" + ") || undefined },
+          ]).map((r, k) => (
+            <div key={r.label}>
+              <div className={`flex justify-between items-baseline ${k === 0 ? "mt-2" : "mt-1"}`}>
+                <span className="text-xs font-semibold text-black/70">{r.label}</span>
+                <span className={`${r.big ? "text-lg" : "text-sm"} font-black text-black`}>{r.value}</span>
+              </div>
+              {r.sub && <p className="text-right text-[10px] font-semibold text-black/45">{r.sub}</p>}
+            </div>
+          ))}
           <div className="flex justify-between items-center mt-2 rounded-lg bg-black/[0.04] border border-black/10 px-3 py-2">
-            <span className="text-xs font-bold text-[#991B1B]">Balance Returned</span>
-            <span className="text-base font-black text-[#991B1B]">{inr(balance)}</span>
+            <span className="text-xs font-bold text-[#991B1B]">{highlight?.label ?? "Balance Returned"}</span>
+            <span className="text-base font-black text-[#991B1B]">{highlight?.value ?? inr(balance)}</span>
           </div>
           {note && <p className="mt-2 text-[11px] font-semibold text-black/55 leading-snug">{note}</p>}
         </div>

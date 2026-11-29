@@ -875,7 +875,8 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
     const invoiceUrl = `${domain}/invoice/${snap.id}`;
 
     const message = billMessage({
-      shopName: shop.shopName,
+      shop: { shopName: shop.shopName, shopPhone: shop.shopPhone, phone: shop.phone, address: shop.address, instagram: shop.instagram },
+      customerName: snap.customerName,
       id: snap.id,
       isGst: snap.applyGST && snap.gstAmount > 0,
       items: snap.items,
@@ -1450,7 +1451,9 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
 
     const gstItem = order.items.find((i) => i.name?.startsWith("GST ("));
     const message = billMessage({
-      shopName: shop.shopName,
+      shop: { shopName: shop.shopName, shopPhone: shop.shopPhone, phone: shop.phone, address: shop.address, instagram: shop.instagram },
+      customerName: order.customerName,
+      date: order.date,
       id: order.id,
       isGst: Boolean(gstItem),
       items: order.items.filter((i) => !i.name?.startsWith("GST (")).map((i) => ({ name: i.name, qty: i.qty, price: i.price })),
@@ -2451,7 +2454,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
 
         {activeTab === "advance" && (
           <AdvanceOrdersPanel
-            branch={{ shopName: shop.shopName, receiptBase: "/advance", invoiceBase: "/invoice" }}
+            branch={{ shopName: shop.shopName, shopPhone: shop.shopPhone, phone: shop.phone, address: shop.address, instagram: shop.instagram, receiptBase: "/advance", invoiceBase: "/invoice" }}
             actions={ADVANCE_ACTIONS}
             role={role}
             refreshKey={advanceRefreshKey}
@@ -2464,7 +2467,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
         {advanceCart && (
           <CreateAdvanceModal
             cart={advanceCart}
-            branch={{ shopName: shop.shopName, receiptBase: "/advance", invoiceBase: "/invoice" }}
+            branch={{ shopName: shop.shopName, shopPhone: shop.shopPhone, phone: shop.phone, address: shop.address, instagram: shop.instagram, receiptBase: "/advance", invoiceBase: "/invoice" }}
             actions={ADVANCE_ACTIONS}
             onClose={() => setAdvanceCart(null)}
             onSaved={() => {

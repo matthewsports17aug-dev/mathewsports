@@ -145,7 +145,7 @@ export default function AdvanceOrdersPanel({
   };
 
   const whatsapp = (o: AdvanceOrder) =>
-    shareOnWhatsApp(o.customer_phone, advanceMessage(o, branch.shopName, `${window.location.origin}${branch.receiptBase}/${o.id}`).split("\n"));
+    shareOnWhatsApp(o.customer_phone, advanceMessage(o, branch, `${window.location.origin}${branch.receiptBase}/${o.id}`).split("\n"));
 
   return (
     <div className="flex-1 flex flex-col max-w-[1400px] mx-auto w-full pb-8 pr-2 animate-in fade-in duration-300">
@@ -661,7 +661,7 @@ function ReceiveBalanceModal({
                   },
                 ],
               },
-              branch.shopName,
+              branch,
               `${window.location.origin}${invoiceUrl}`,
               done,
             ).split("\n"),

@@ -113,7 +113,7 @@ export default function CreateAdvanceModal({
           onPrint={() => setPrinting(true)}
           onView={() => setPreviewing(true)}
           onWhatsApp={(phone) =>
-            shareOnWhatsApp(phone, advanceMessage(saved, branch.shopName, `${window.location.origin}${receiptUrl}`).split("\n"))
+            shareOnWhatsApp(phone, advanceMessage(saved, branch, `${window.location.origin}${receiptUrl}`).split("\n"))
           }
           onNewSale={onClose}
         />

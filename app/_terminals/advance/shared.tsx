@@ -17,6 +17,11 @@ export type AdvanceActions = {
 
 export type AdvanceBranch = {
   shopName: string;
+  // shown at the end of WhatsApp messages
+  shopPhone?: string;
+  phone?: string;
+  address?: string;
+  instagram?: string;
   /** e.g. "/advance" or "/pos2/advance" */
   receiptBase: string;
   /** e.g. "/invoice" or "/pos2/invoice" */

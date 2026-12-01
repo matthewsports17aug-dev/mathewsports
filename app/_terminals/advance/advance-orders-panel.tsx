@@ -749,16 +749,15 @@ function ReceiveBalanceModal({
           <PaymentPicker value={pay} onChange={setPay} amount={disc.payable} label="Payment method" />
 
           {/* Amount to collect */}
-          <div className="relative overflow-hidden rounded-2xl bg-[#111111] text-white px-5 py-4">
-            <div className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-[var(--brand-primary)] opacity-25 blur-2xl" />
-            <div className="relative flex items-end justify-between gap-3">
+          <div className="rounded-2xl bg-[var(--brand-tint)] border border-[var(--brand-primary)]/30 px-5 py-4">
+            <div className="flex items-end justify-between gap-3">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/55">Amount to collect</p>
-                <p className="mt-1 text-3xl font-black tracking-tight">{inr(disc.payable)}</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-black/50">Amount to collect</p>
+                <p className="mt-1 text-3xl font-black tracking-tight text-[var(--brand-primary-dark)]">{inr(disc.payable)}</p>
               </div>
-              <p className="text-right text-[10px] font-semibold text-white/50 leading-snug">
+              <p className="text-right text-[10px] font-semibold text-black/45 leading-snug">
                 Order total after this
-                <span className="block text-sm font-black text-white/90">{inr(paidSoFar + disc.payable)}</span>
+                <span className="block text-sm font-black text-black">{inr(paidSoFar + disc.payable)}</span>
               </p>
             </div>
           </div>

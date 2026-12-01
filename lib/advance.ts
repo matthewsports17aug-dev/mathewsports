@@ -87,7 +87,8 @@ async function newAdvanceId(branch: BranchId): Promise<string> {
   const d = new Date(Date.now() + 5.5 * 3600 * 1000); // India date
   const day = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1, 2)}${pad(d.getUTCDate(), 2)}`;
   for (let i = 0; i < 20; i++) {
-    const id = `${CFG[branch].branch.invoicePrefix}-DEP-${day}-${pad(Math.floor(Math.random() * 10000), 4)}`;
+    // IGMOLS style: DEP-YYYYMMDD-NNNN (each branch has its own table, so numbers never mix).
+    const id = `DEP-${day}-${pad(Math.floor(Math.random() * 10000), 4)}`;
     const { data } = await sb.from(CFG[branch].advance).select("id").eq("id", id).maybeSingle();
     if (!data) return id;
   }
@@ -284,4 +285,15 @@ export async function finalizeAdvanceOrder(branch: BranchId, id: string, input: 
   if (error) throw error;
 
   return { orderId, amountCollected: disc.payable };
+}
+
+/** Change (or clear) the expected delivery date of an open advance order. */
+export async function setAdvanceDeliveryDate(branch: BranchId, id: string, date: string | null): Promise<void> {
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Invalid date.");
+  const { error } = await sb
+    .from(CFG[branch].advance)
+    .update({ delivery_date: date || null })
+    .eq("id", id)
+    .in("status", ["PENDING", "READY"]);
+  if (error) throw error;
 }

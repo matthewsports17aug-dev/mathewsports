@@ -10,6 +10,7 @@ export type AdvanceActions = {
   list: () => Promise<AdvanceOrder[]>;
   create: (input: CreateAdvanceInput) => Promise<AdvanceOrder>;
   setStatus: (id: string, status: "PENDING" | "READY") => Promise<void>;
+  setDeliveryDate: (id: string, date: string | null) => Promise<void>;
   finalize: (id: string, input: FinalizeInput) => Promise<{ orderId: string; amountCollected: number }>;
   cancel: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -31,7 +32,7 @@ export type AdvanceBranch = {
 export const inr = (v: number) => "₹" + (v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const fmtDate = (iso: string | null) =>
-  iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+  iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }) : "—";
 
 export type PrintFormat = "thermal58" | "thermal80" | "a4" | "a5";
 

@@ -257,7 +257,7 @@ export default function AdvanceOrdersPanel({
                   <tr key={o.id} className="border-b border-black/5 last:border-0 hover:bg-black/[0.015] align-top">
                     <td className="px-4 py-3">
                       <p className="font-mono text-xs font-bold">{o.id}</p>
-                      <p className="text-[10px] font-semibold text-[var(--brand-primary-dark)]">{fmtDate(o.created_at)}</p>
+                      <p className="text-[10px] font-semibold text-[var(--brand-primary-dark)]">{new Date(o.created_at).toLocaleDateString("en-US", { timeZone: "Asia/Kolkata" })}</p>
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-sm font-bold">{o.customer_name}</p>
@@ -274,7 +274,24 @@ export default function AdvanceOrdersPanel({
                       <p className="text-emerald-700">Paid: {inr(paid)}</p>
                       {o.status !== "COMPLETED" && <p className="text-red-600">Balance: {inr(o.status === "CANCELLED" ? 0 : balanceDue(o))}</p>}
                     </td>
-                    <td className="px-4 py-3 text-xs font-bold text-[var(--brand-primary-dark)] whitespace-nowrap">{fmtDate(o.delivery_date)}</td>
+                    <td className="px-4 py-3 text-xs font-bold text-[var(--brand-primary-dark)] whitespace-nowrap">
+                      {isOpen ? (
+                        <input
+                          type="date"
+                          value={o.delivery_date ?? ""}
+                          disabled={busy}
+                          title="Change delivery date"
+                          aria-label={`Delivery date for ${o.id}`}
+                          onChange={(e) => {
+                            const v = e.target.value || null;
+                            run(o.id, () => actions.setDeliveryDate(o.id, v));
+                          }}
+                          className="w-[132px] bg-white border border-black/10 hover:border-[var(--brand-primary)] focus:border-[var(--brand-primary)] rounded-lg px-2 py-1 text-xs font-bold text-[var(--brand-primary-dark)] outline-none cursor-pointer disabled:opacity-50"
+                        />
+                      ) : (
+                        fmtDate(o.delivery_date)
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <span className={`inline-block px-2 py-0.5 rounded-md border text-[10px] font-black uppercase tracking-wider ${STATUS_STYLE[o.status]}`}>{o.status}</span>
                       {isOpen && (
@@ -542,7 +559,7 @@ function DetailsModal({ order: o, onClose, onPrint, onShare }: { order: AdvanceO
                 <span>{inr(p.amount)}</span>
               </div>
               <p className="text-[10px] text-black/45">
-                {new Date(p.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                {new Date(p.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}
                 {p.manual_discount > 0 && ` · manual discount ${inr(p.manual_discount)}`}
               </p>
             </div>
@@ -584,8 +601,6 @@ function ReceiveBalanceModal({
   onPrintUrl: (url: string) => void;
   onView: (url: string) => void;
 }) {
-  const [dType, setDType] = useState<"FIXED" | "PERCENT">("FIXED");
-  const [dValue, setDValue] = useState(0);
   const [pay, setPay] = useState<PayState>(initialPayState);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -593,13 +608,10 @@ function ReceiveBalanceModal({
 
   const due = balanceDue(o);
   const paidSoFar = o.payments.reduce((t, p) => t + p.amount, 0);
-  const disc = balanceDiscount(due, { type: dType, value: dValue });
+  // The full balance is collected — no discount at this step.
+  const disc = balanceDiscount(due, { type: "FIXED", value: 0 });
   const payError = payStateError(pay, disc.payable);
 
-  // keep a split in step with the amount due
-  const syncSplit = (payable: number) => {
-    if (pay.mode === "SPLIT") setPay({ ...pay, split: { CASH: 0, GPAY: 0, CARD: 0, [pay.splitModes[0]]: payable } });
-  };
 
   const confirm = async () => {
     setError("");
@@ -607,7 +619,7 @@ function ReceiveBalanceModal({
     setBusy(true);
     try {
       const r = await actions.finalize(o.id, {
-        manual: { type: dType, value: dValue },
+        manual: { type: "FIXED", value: 0 },
         payment: { mode: pay.mode, split: pay.mode === "SPLIT" ? splitParts(pay, disc.payable) : undefined },
       });
       setDone(r.orderId);
@@ -683,38 +695,6 @@ function ReceiveBalanceModal({
             <Items o={o} />
             <Triple total={o.total_amount} paid={paidSoFar} balance={due} />
             {o.delivery_date && <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--brand-primary-dark)]"><Clock className="w-3.5 h-3.5" /> Delivery: {fmtDate(o.delivery_date)}</p>}
-
-            <div className="pt-2 border-t border-black/5">
-              <div>
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-black/70 mb-1.5">Manual discount</span>
-                <div className="flex gap-1.5">
-                  <select
-                    value={dType}
-                    onChange={(e) => {
-                      setDType(e.target.value as "FIXED" | "PERCENT");
-                      syncSplit(balanceDiscount(due, { type: e.target.value as "FIXED" | "PERCENT", value: dValue }).payable);
-                    }}
-                    className="h-10 px-2 rounded-lg border border-black/10 text-xs font-bold cursor-pointer"
-                  >
-                    <option value="FIXED">₹</option>
-                    <option value="PERCENT">%</option>
-                  </select>
-                  <input
-                    type="number"
-                    min={0}
-                    value={dValue || ""}
-                    onWheel={(e) => e.currentTarget.blur()}
-                    onChange={(e) => {
-                      const v = Math.max(0, parseFloat(e.target.value) || 0);
-                      setDValue(v);
-                      syncSplit(balanceDiscount(due, { type: dType, value: v }).payable);
-                    }}
-                    placeholder="0"
-                    className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-black/10 text-sm font-bold text-right outline-none focus:border-[var(--brand-primary)]"
-                  />
-                </div>
-              </div>
-            </div>
 
             <PaymentPicker value={pay} onChange={setPay} amount={disc.payable} label="Payment method" />
 

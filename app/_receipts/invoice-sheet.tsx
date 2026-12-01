@@ -116,10 +116,10 @@ export default function InvoiceSheet({
             </p>
             <p className="font-mono text-black/60">#{o.id}</p>
             <p className="mt-2 text-black/60">
-              Date: <b className="text-black">{when.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</b>
+              Date: <b className="text-black">{when.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}</b>
             </p>
             <p className="text-black/60">
-              Time: <b className="text-black">{when.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</b>
+              Time: <b className="text-black">{when.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}</b>
             </p>
             <p className="text-black/60">
               Type: <b className="text-black">{o.source === "ONLINE" ? "Online" : "Offline"} sale</b>

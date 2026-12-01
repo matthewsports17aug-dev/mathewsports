@@ -16,7 +16,7 @@ export type MessageShop = {
 const rs = (v: number) => "₹" + (v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const when = (iso?: string) => {
   const d = iso ? new Date(iso) : new Date();
-  return `${d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+  return `${d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}`;
 };
 const firstName = (n?: string) => {
   const name = (n || "").trim();
@@ -146,7 +146,7 @@ export function advanceMessage(o: AdvanceOrder, shop: MessageShop, link: string,
   if (inv) lines.push(`🧾 *Invoice No:* ${inv}`);
   lines.push(`📅 *Booked On:* ${when(o.created_at)}`);
   if (o.delivery_date) {
-    lines.push(`🚚 *Delivery Date:* ${new Date(`${o.delivery_date}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`);
+    lines.push(`🚚 *Delivery Date:* ${new Date(`${o.delivery_date}T00:00:00`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}`);
   }
   lines.push(
     "",

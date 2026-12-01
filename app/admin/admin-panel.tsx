@@ -283,7 +283,7 @@ function Overview({
           </div>
           <p className="mt-1 text-xs text-black font-semibold">
             {single ? `${single.tagline} · branch figures` : "Combined figures across Matthew Sports and Vybe Girl"}
-            {updatedAt && <span className="text-black/35"> · updated {updatedAt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>}
+            {updatedAt && <span className="text-black/35"> · updated {updatedAt.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })}</span>}
           </p>
         </div>
         <button
@@ -305,7 +305,7 @@ function Overview({
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-8">
         <StatTile loading={!data} icon={<TrendingUp className="w-4 h-4" />} label="Today's sales" value={inr(sum("todaySales"))} note={single ? "This branch, today" : "Both branches, today"} />
         <StatTile loading={!data} icon={<Receipt className="w-4 h-4" />} label="Bills today" value={String(sum("todayBills"))} note={`${sum("totalBills").toLocaleString("en-IN")} invoices all-time`} />
-        <StatTile loading={!data} icon={<CalendarDays className="w-4 h-4" />} label="This month" value={inr(sum("monthSales"))} note={new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" })} />
+        <StatTile loading={!data} icon={<CalendarDays className="w-4 h-4" />} label="This month" value={inr(sum("monthSales"))} note={new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: "long", year: "numeric" })} />
         <StatTile loading={!data} icon={<Package className="w-4 h-4" />} label="Products in catalogue" value={String(sum("products"))} note={single ? "This branch" : "Across both branches"} />
       </div>
 

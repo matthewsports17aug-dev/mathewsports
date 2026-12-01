@@ -57,6 +57,7 @@ import {
   listAdvanceOrdersAction,
   createAdvanceOrderAction,
   setAdvanceStatusAction,
+  setAdvanceDeliveryDateAction,
   finalizeAdvanceOrderAction,
   cancelAdvanceOrderAction,
   deleteAdvanceOrderAction,
@@ -79,6 +80,7 @@ const ADVANCE_ACTIONS: AdvanceActions = {
   list: listAdvanceOrdersAction,
   create: createAdvanceOrderAction,
   setStatus: setAdvanceStatusAction,
+  setDeliveryDate: setAdvanceDeliveryDateAction,
   finalize: finalizeAdvanceOrderAction,
   cancel: cancelAdvanceOrderAction,
   remove: deleteAdvanceOrderAction,
@@ -1386,8 +1388,9 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
 
       // Formatting date: MM/DD/YYYY HH:MM AM/PM as an Excel text formula to prevent ### errors
       const dateObj = new Date(o.date);
-      const dateStr = dateObj.toLocaleDateString();
-      const timeStr = dateObj.toLocaleTimeString([], {
+      const dateStr = dateObj.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
+      const timeStr = dateObj.toLocaleTimeString("en-IN", {
+        timeZone: "Asia/Kolkata",
         hour: "2-digit",
         minute: "2-digit",
       });
@@ -2699,9 +2702,9 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
                                 {order.id}
                               </td>
                               <td className="p-4 text-xs font-bold text-[#000000] whitespace-nowrap">
-                                {new Date(order.date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                                {new Date(order.date).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" })}
                                 <span className="block text-[10px] font-semibold text-black/60">
-                                  {new Date(order.date).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                                  {new Date(order.date).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}
                                 </span>
                               </td>
                               <td className="p-4 text-xs font-bold text-[#000000]">

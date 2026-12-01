@@ -10,7 +10,7 @@ export const parseFormat = (v: string | undefined): ReceiptFormat =>
 
 const inr = (v: number) => "₹" + (v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const day = (iso: string | null) =>
-  iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+  iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }) : "—";
 
 const PAGE: Record<ReceiptFormat, { page: string; width: string }> = {
   a4: { page: "size: A4; margin: 12mm;", width: "max-w-[800px]" },

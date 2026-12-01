@@ -55,7 +55,7 @@ export default function OrderDetailsModal({ order: o, onClose }: { order: Detail
                 {gstLine ? "GST Invoice" : "Non-GST Bill"}
               </span>
             </Field>
-            <Field label="Date & time">{new Date(o.date).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</Field>
+            <Field label="Date & time">{new Date(o.date).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</Field>
             <Field label="Payment">
               {describePayment({ mode: o.paymentMethod ?? "CASH", cash: o.splitCash ?? 0, gpay: o.splitGpay ?? 0, card: o.splitCard ?? 0 })}
             </Field>

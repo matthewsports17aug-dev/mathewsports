@@ -122,3 +122,8 @@ export async function saveShopProfileAction(overrides: shop.ProfileOverrides) {
   revalidatePath("/", "layout");
   return shop.getShopProfile("pos1");
 }
+
+export async function setAdvanceDeliveryDateAction(id: string, date: string | null) {
+  await requireStaff();
+  await adv.setAdvanceDeliveryDate("pos1", id, date);
+}

@@ -31,7 +31,7 @@ export default function InvoiceThermal({ order: o, shop, format, advance = null 
         <Dash />
         <p className="text-center font-bold uppercase">{gstLine ? "Tax Invoice" : "Invoice"}</p>
         <p className="text-center">#{o.id}</p>
-        <p>Date: {when.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} {when.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</p>
+        <p>Date: {when.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })} {when.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}</p>
         <p>Customer: {o.customer_name}{phone ? ` (${phone})` : ""}</p>
         {o.advance_order_id && <p>Advance order: {o.advance_order_id}</p>}
         <Dash />

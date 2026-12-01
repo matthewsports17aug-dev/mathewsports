@@ -18,7 +18,6 @@ export default function InvoiceThermal({ order: o, shop, format, advance = null 
   const phone = o.customer_phone.split("_")[0];
   const width = format === "thermal58" ? "w-[58mm] text-[10px]" : "w-[80mm] text-[11px]";
   const when = new Date(o.created_at);
-  const contacts = [shop.shopPhone, shop.phone, shop.email, shop.instagram && `@${shop.instagram.replace(/^@/, "")}`].filter(Boolean);
 
   return (
     <div className="min-h-screen bg-[#F4F4F2] print:bg-white py-8 print:py-0 px-4 print:px-0 flex flex-col items-center font-mono">
@@ -26,11 +25,8 @@ export default function InvoiceThermal({ order: o, shop, format, advance = null 
       <ReceiptToolbar format={format} />
       <div className={`${width} bg-white text-black p-3 print:p-2 shadow-lg print:shadow-none leading-snug`}>
         <div className="text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={shop.logoMark} alt="" className="w-14 h-14 mx-auto object-contain grayscale" />
           <p className="font-bold text-[1.25em] uppercase mt-1">{shop.shopName}</p>
           {shop.address && <p>{shop.address}</p>}
-          {contacts.map((c) => <p key={c as string}>{c}</p>)}
         </div>
         <Dash />
         <p className="text-center font-bold uppercase">{gstLine ? "Tax Invoice" : "Invoice"}</p>

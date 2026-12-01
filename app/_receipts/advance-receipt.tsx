@@ -84,11 +84,8 @@ export default function AdvanceReceipt({
         /* ── Thermal roll ─────────────────────────────── */
         <div className={`${PAGE[format].width} bg-white text-black p-3 print:p-2 shadow-lg print:shadow-none ${format === "thermal58" ? "text-[10px]" : "text-[11px]"} leading-snug`}>
           <div className="text-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={shop.logoMark} alt="" className="w-14 h-14 mx-auto object-contain grayscale" />
             <p className="font-bold text-[1.25em] uppercase mt-1">{shop.shopName}</p>
             {shop.address && <p>{shop.address}</p>}
-            {contacts.map((c) => <p key={c.text}>{c.text}</p>)}
           </div>
           <Dash />
           <p className="text-center font-bold uppercase">{title}</p>

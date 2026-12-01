@@ -160,18 +160,7 @@ export default function InvoiceSheet({
         </table>
 
         <div className="flex flex-wrap justify-between gap-6 pt-2">
-          <div className="flex-1 min-w-[200px] text-black/60">
-            <p className="font-bold text-black/70">Please note:</p>
-            {o.advance_order_id ? (
-              <>
-                <p>• This bill completes advance order {o.advance_order_id}.</p>
-                <p>• The advance and the balance are shown with how each was paid.</p>
-              </>
-            ) : (
-              <p>• Goods once sold can be exchanged as per store policy.</p>
-            )}
-            {b.isGst && <p>• GST is charged at {b.gstRate}% (CGST {b.split.rate}% + SGST {b.split.rate}%).</p>}
-          </div>
+          <div className="flex-1 min-w-[200px]" />
           <div className="w-full sm:w-80 space-y-1.5">
             {totals.map(([l, r]) => (
               <Row key={l} l={l} r={r} />

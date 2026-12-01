@@ -4004,7 +4004,7 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
               items: snap.items,
               customerPhone: snap.customerPhone,
             }}
-            onPrint={() => setBillPrintUrl(`C:/Program Files/Git/pos2/invoice/${snap.id}`)}
+            onPrint={() => setBillPrintUrl(`/pos2/invoice/${snap.id}`)}
             onView={() => setActiveInvoiceId(snap.id)}
             onWhatsApp={(phone) => sendWhatsAppForSnapshot(snap, phone)}
             onNewSale={() => setSaleCompletedPrompt(null)}

@@ -4060,6 +4060,8 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
                 )}
                 <button
                   onClick={() => setActiveInvoiceId(null)}
+                  aria-label="Close preview"
+                  title="Close"
                   className="w-8 h-8 flex items-center justify-center bg-black hover:bg-black/80 text-white rounded-md transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />

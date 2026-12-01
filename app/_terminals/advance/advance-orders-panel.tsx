@@ -275,22 +275,18 @@ export default function AdvanceOrdersPanel({
                       {o.status !== "COMPLETED" && <p className="text-red-600">Balance: {inr(o.status === "CANCELLED" ? 0 : balanceDue(o))}</p>}
                     </td>
                     <td className="px-4 py-3 text-xs font-bold text-[var(--brand-primary-dark)] whitespace-nowrap">
-                      {isOpen ? (
-                        <input
-                          type="date"
-                          value={o.delivery_date ?? ""}
-                          disabled={busy}
-                          title="Change delivery date"
-                          aria-label={`Delivery date for ${o.id}`}
-                          onChange={(e) => {
-                            const v = e.target.value || null;
-                            run(o.id, () => actions.setDeliveryDate(o.id, v));
-                          }}
-                          className="w-[132px] bg-white border border-black/10 hover:border-[var(--brand-primary)] focus:border-[var(--brand-primary)] rounded-lg px-2 py-1 text-xs font-bold text-[var(--brand-primary-dark)] outline-none cursor-pointer disabled:opacity-50"
-                        />
-                      ) : (
-                        fmtDate(o.delivery_date)
-                      )}
+                      <input
+                        type="date"
+                        value={o.delivery_date ?? ""}
+                        disabled={busy}
+                        title="Change delivery date"
+                        aria-label={`Delivery date for ${o.id}`}
+                        onChange={(e) => {
+                          const v = e.target.value || null;
+                          run(o.id, () => actions.setDeliveryDate(o.id, v));
+                        }}
+                        className="w-[132px] bg-white border border-black/10 hover:border-[var(--brand-primary)] focus:border-[var(--brand-primary)] rounded-lg px-2 py-1 text-xs font-bold text-[var(--brand-primary-dark)] outline-none cursor-pointer disabled:opacity-50"
+                      />
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-block px-2 py-0.5 rounded-md border text-[10px] font-black uppercase tracking-wider ${STATUS_STYLE[o.status]}`}>{o.status}</span>
@@ -685,45 +681,102 @@ function ReceiveBalanceModal({
     );
   }
 
+  const initial = (o.customer_name || "G").trim().charAt(0).toUpperCase();
+
   return (
-    <div className="fixed inset-0 z-[110] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={done ? onClose : undefined}>
-      <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl p-6 space-y-4 max-h-[92vh] overflow-y-auto animate-in zoom-in-95 duration-150" onClick={(e) => e.stopPropagation()}>
-        <Header o={o} title="Receive remaining payment" onClose={onClose} />
-        {(
-          <>
-            <Customer o={o} />
-            <Items o={o} />
-            <Triple total={o.total_amount} paid={paidSoFar} balance={due} />
-            {o.delivery_date && <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--brand-primary-dark)]"><Clock className="w-3.5 h-3.5" /> Delivery: {fmtDate(o.delivery_date)}</p>}
+    <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150" onClick={onClose}>
+      <div
+        className="w-full max-w-[500px] bg-white rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.45)] overflow-hidden max-h-[94vh] overflow-y-auto animate-in zoom-in-95 duration-200"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="px-5 pt-5 pb-4 flex items-start justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[var(--brand-tint)] text-[10px] font-black uppercase tracking-[0.12em] text-[var(--brand-primary-dark)]">
+              <Clock className="w-3 h-3" /> Advance order · <span className="font-mono normal-case tracking-normal">{o.id}</span>
+            </span>
+            <h2 className="mt-2 text-xl font-black tracking-tight text-black leading-none">Collect balance</h2>
+          </div>
+          <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center cursor-pointer" aria-label="Close">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
-            <PaymentPicker value={pay} onChange={setPay} amount={disc.payable} label="Payment method" />
-
-            <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center">
-              {disc.manualAmt > 0 && (
-                <p className="text-[11px] font-bold text-emerald-900/70 mb-1">
-                  Balance {inr(due)} − discount {inr(disc.manualAmt)}
-                </p>
-              )}
-              <p className="text-[11px] font-black uppercase tracking-wider text-emerald-800">Final amount to collect</p>
-              <p className="text-3xl font-black text-emerald-800">{inr(disc.payable)}</p>
+        <div className="px-5 pb-5 space-y-3.5">
+          {/* Customer + delivery */}
+          <div className="flex items-center gap-3 rounded-xl border border-black/[0.07] bg-black/[0.02] px-3 py-2.5">
+            <span className="w-9 h-9 rounded-full bg-[var(--brand-primary)] text-[var(--brand-on-primary)] flex items-center justify-center text-sm font-black shrink-0">{initial}</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-black text-black truncate">{o.customer_name}</p>
+              <p className="text-[11px] font-semibold text-black/50">{o.customer_phone || "No phone"}</p>
             </div>
+            {o.delivery_date && (
+              <span className="shrink-0 text-right">
+                <span className="block text-[9px] font-black uppercase tracking-wider text-black/40">Delivery</span>
+                <span className="text-xs font-black text-[var(--brand-primary-dark)]">{fmtDate(o.delivery_date)}</span>
+              </span>
+            )}
+          </div>
 
-            <p className="px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-900">
-              Confirming marks the order completed, creates one official invoice and counts the full amount collected ({inr(paidSoFar + disc.payable)}) as revenue.
-            </p>
+          {/* Items */}
+          <div className="rounded-xl border border-black/[0.07] divide-y divide-black/5 max-h-28 overflow-y-auto">
+            {o.items.map((i, k) => (
+              <div key={k} className="flex items-center justify-between px-3 py-2 text-xs">
+                <span className="font-bold text-black truncate">
+                  {i.name} <span className="font-semibold text-black/40">× {i.qty}</span>
+                </span>
+                <span className="font-black text-black shrink-0 pl-2">{inr(i.price * i.qty)}</span>
+              </div>
+            ))}
+          </div>
 
-            {error && <p className="px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">{error}</p>}
+          {/* Total / Paid / Balance */}
+          <div className="grid grid-cols-3 rounded-xl border border-black/[0.07] overflow-hidden text-center">
+            <div className="py-2.5">
+              <p className="text-[9px] font-black uppercase tracking-[0.14em] text-black/45">Order total</p>
+              <p className="text-sm font-black text-black">{inr(o.total_amount)}</p>
+            </div>
+            <div className="py-2.5 border-x border-black/[0.07]">
+              <p className="text-[9px] font-black uppercase tracking-[0.14em] text-emerald-700">Paid</p>
+              <p className="text-sm font-black text-emerald-700">{inr(paidSoFar)}</p>
+            </div>
+            <div className="py-2.5 bg-red-50/60">
+              <p className="text-[9px] font-black uppercase tracking-[0.14em] text-red-700">Balance</p>
+              <p className="text-sm font-black text-red-700">{inr(due)}</p>
+            </div>
+          </div>
 
-            <button
-              onClick={confirm}
-              disabled={busy}
-              className="w-full h-12 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs uppercase tracking-[0.15em] flex items-center justify-center gap-2 shadow-md disabled:opacity-60 cursor-pointer"
-            >
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-              Confirm final payment
-            </button>
-          </>
-        )}
+          <PaymentPicker value={pay} onChange={setPay} amount={disc.payable} label="Payment method" />
+
+          {/* Amount to collect */}
+          <div className="relative overflow-hidden rounded-2xl bg-[#111111] text-white px-5 py-4">
+            <div className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-[var(--brand-primary)] opacity-25 blur-2xl" />
+            <div className="relative flex items-end justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/55">Amount to collect</p>
+                <p className="mt-1 text-3xl font-black tracking-tight">{inr(disc.payable)}</p>
+              </div>
+              <p className="text-right text-[10px] font-semibold text-white/50 leading-snug">
+                Order total after this
+                <span className="block text-sm font-black text-white/90">{inr(paidSoFar + disc.payable)}</span>
+              </p>
+            </div>
+          </div>
+
+          {error && <p className="px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">{error}</p>}
+
+          <button
+            onClick={confirm}
+            disabled={busy}
+            className="w-full h-12 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:brightness-110 text-white font-black text-xs uppercase tracking-[0.15em] flex items-center justify-center gap-2 shadow-[0_10px_24px_-10px_rgba(16,185,129,0.8)] active:scale-[0.99] transition-all disabled:opacity-60 cursor-pointer"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+            Confirm final payment
+          </button>
+          <p className="text-center text-[10px] font-semibold text-black/40 leading-snug">
+            Marks the order completed and creates one official invoice — counted as revenue today.
+          </p>
+        </div>
       </div>
     </div>
   );

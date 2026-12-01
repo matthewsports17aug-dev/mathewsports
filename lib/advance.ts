@@ -22,8 +22,10 @@ import {
 // branch's orders table, which is when the sale counts in analytics.
 
 const CFG = {
-  pos1: { advance: "advance_orders", orders: "orders", rpc: "create_order", branch: POS1 },
-  pos2: { advance: "pos2_advance_orders", orders: "pos2_orders", rpc: "pos2_create_order", branch: POS2 },
+  // depMark: letter before the number so the two branches' advance IDs never clash
+  // (Matthew Sports DEP-20261201-8891, Vybe Girl DEP-20261201-V8891).
+  pos1: { advance: "advance_orders", orders: "orders", rpc: "create_order", branch: POS1, depMark: "" },
+  pos2: { advance: "pos2_advance_orders", orders: "pos2_orders", rpc: "pos2_create_order", branch: POS2, depMark: "V" },
 } as const;
 
 const n = (v: unknown) => Number(v ?? 0) || 0;
@@ -88,7 +90,7 @@ async function newAdvanceId(branch: BranchId): Promise<string> {
   const day = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1, 2)}${pad(d.getUTCDate(), 2)}`;
   for (let i = 0; i < 20; i++) {
     // IGMOLS style: DEP-YYYYMMDD-NNNN (each branch has its own table, so numbers never mix).
-    const id = `DEP-${day}-${pad(Math.floor(Math.random() * 10000), 4)}`;
+    const id = `DEP-${day}-${CFG[branch].depMark}${pad(Math.floor(Math.random() * 10000), 4)}`;
     const { data } = await sb.from(CFG[branch].advance).select("id").eq("id", id).maybeSingle();
     if (!data) return id;
   }
@@ -287,13 +289,12 @@ export async function finalizeAdvanceOrder(branch: BranchId, id: string, input: 
   return { orderId, amountCollected: disc.payable };
 }
 
-/** Change (or clear) the expected delivery date of an open advance order. */
+/** Change (or clear) the delivery date of an advance order (any status). */
 export async function setAdvanceDeliveryDate(branch: BranchId, id: string, date: string | null): Promise<void> {
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Invalid date.");
   const { error } = await sb
     .from(CFG[branch].advance)
     .update({ delivery_date: date || null })
-    .eq("id", id)
-    .in("status", ["PENDING", "READY"]);
+    .eq("id", id);
   if (error) throw error;
 }

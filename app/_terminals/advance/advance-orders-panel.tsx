@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Ban,
   CheckCircle2,
   Clock,
   Eye,
@@ -341,40 +340,43 @@ export default function AdvanceOrdersPanel({
                             {o.finalized_order_id}
                           </a>
                         )}
-                        <span className={`inline-block px-3 py-1 rounded text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${STATUS_STYLE[o.status]}`}>{o.status}</span>
+                        {isOpen ? (
+                          <select
+                            value={o.status}
+                            disabled={busy}
+                            title="Change status"
+                            aria-label={`Status of ${o.id}`}
+                            onChange={(e) => {
+                              const next = e.target.value;
+                              e.target.value = o.status; // the list reloads with the real status
+                              if (next === "PENDING" || next === "READY") run(o.id, () => actions.setStatus(o.id, next));
+                              else if (next === "COMPLETED") setCollecting(o);
+                              else if (next === "CANCELLED")
+                                setConfirm({
+                                  title: "Cancel this advance order?",
+                                  body: `${o.id} for ${o.customer_name} will be marked cancelled. The ${inr(o.deposit_amount)} deposit stays on record — refund it separately if needed.`,
+                                  label: "Cancel order",
+                                  run: () => run(o.id, () => actions.cancel(o.id)),
+                                });
+                            }}
+                            className={`pl-3 pr-1 py-1 rounded text-[10px] font-bold uppercase tracking-wider border-0 outline-none cursor-pointer disabled:opacity-50 ${STATUS_STYLE[o.status]}`}
+                          >
+                            <option value="PENDING">Pending</option>
+                            <option value="READY">Ready</option>
+                            <option value="COMPLETED">Completed (collect balance)</option>
+                            <option value="CANCELLED">Cancelled</option>
+                          </select>
+                        ) : (
+                          <span className={`inline-block px-3 py-1 rounded text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${STATUS_STYLE[o.status]}`}>{o.status}</span>
+                        )}
                       </div>
                       <div className="flex flex-nowrap items-center justify-end gap-1.5">
-                        {isOpen && (
-                          <IconBtn
-                            title={o.status === "READY" ? "Back to pending" : "Mark as ready"}
-                            tone={o.status === "READY" ? "bg-sky-100 text-sky-800" : "bg-sky-50 text-sky-700"}
-                            onClick={() => run(o.id, () => actions.setStatus(o.id, o.status === "READY" ? "PENDING" : "READY"))}
-                          >
-                            <Package className="w-4 h-4" />
-                          </IconBtn>
-                        )}
                         <IconBtn title="Send on WhatsApp" tone="bg-emerald-50 text-emerald-700" onClick={() => whatsapp(o)}><MessageCircle className="w-4 h-4" /></IconBtn>
                         <IconBtn title={o.status === "COMPLETED" ? "Open final bill" : "Open advance receipt"} tone="bg-[var(--brand-tint)] text-[var(--brand-primary-dark)]" onClick={() => setPreview(`${branch.receiptBase}/${o.id}`)}><FileText className="w-4 h-4" /></IconBtn>
                         <IconBtn title="Print" tone="bg-black/5 text-black/70" onClick={() => setPrintUrl(`${branch.receiptBase}/${o.id}`)}><Printer className="w-4 h-4" /></IconBtn>
                         <IconBtn title="View details" tone="bg-black/5 text-black/70" onClick={() => setViewing(o)}><Eye className="w-4 h-4" /></IconBtn>
                         {isOpen && (
                           <IconBtn title="Receive balance" tone="bg-emerald-100 text-emerald-800" onClick={() => setCollecting(o)}><IndianRupee className="w-4 h-4" /></IconBtn>
-                        )}
-                        {isOpen && (
-                          <IconBtn
-                            title="Cancel order"
-                            tone="bg-amber-50 text-amber-700"
-                            onClick={() =>
-                              setConfirm({
-                                title: "Cancel this advance order?",
-                                body: `${o.id} for ${o.customer_name} will be marked cancelled. The ${inr(o.deposit_amount)} deposit stays on record — refund it separately if needed.`,
-                                label: "Cancel order",
-                                run: () => run(o.id, () => actions.cancel(o.id)),
-                              })
-                            }
-                          >
-                            <Ban className="w-4 h-4" />
-                          </IconBtn>
                         )}
                         {role === "admin" && (
                           <IconBtn

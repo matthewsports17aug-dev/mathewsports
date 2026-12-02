@@ -363,7 +363,7 @@ export default function AdvanceOrdersPanel({
                           >
                             <option value="PENDING">Pending</option>
                             <option value="READY">Ready</option>
-                            <option value="COMPLETED">Completed (collect balance)</option>
+                            <option value="COMPLETED">Completed</option>
                             <option value="CANCELLED">Cancelled</option>
                           </select>
                         ) : (

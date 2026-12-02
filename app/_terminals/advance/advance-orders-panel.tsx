@@ -225,23 +225,23 @@ export default function AdvanceOrdersPanel({
 
       {/* Table */}
       <div className="bg-[#FFFFFF] border-2 border-black/10 rounded-xl shadow-sm overflow-x-auto">
-        <table className="w-full min-w-[1100px] text-left border-collapse">
+        <table className="w-full min-w-[1000px] text-left border-collapse">
           <thead>
             <tr className="bg-[#FFFFFF] border-b border-black/10">
-              {["Deposit ID", "Date & Time", "Customer Name", "Mobile Number", "Products", "Total Due", "Delivery", "Status"].map((h) => (
-                <th key={h} className="p-4 text-[10px] font-bold text-[#000000] uppercase tracking-widest whitespace-nowrap">{h}</th>
+              {["Deposit ID", "Date & Time", "Customer Name", "Mobile Number", "Products", "Total Due", "Delivery"].map((h) => (
+                <th key={h} className="px-3 py-4 text-[10px] font-bold text-[#000000] uppercase tracking-widest whitespace-nowrap">{h}</th>
               ))}
-              <th className="p-4 text-[10px] font-bold text-[#000000] uppercase tracking-widest text-right">Actions</th>
+              <th className="px-3 py-4 text-[10px] font-bold text-[#000000] uppercase tracking-widest text-right">Status</th>
             </tr>
           </thead>
           <tbody>
             {orders === null ? (
               <tr>
-                <td colSpan={9} className="p-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline text-black/40" /></td>
+                <td colSpan={8} className="p-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline text-black/40" /></td>
               </tr>
             ) : shown.length === 0 ? (
               <tr>
-                <td colSpan={9} className="p-10 text-center text-sm font-semibold text-black/45">
+                <td colSpan={8} className="p-10 text-center text-sm font-semibold text-black/45">
                   No advance orders {status !== "ALL" || query ? "match these filters" : "yet — use “Save as Advance Order” on the billing panel"}.
                 </td>
               </tr>
@@ -252,27 +252,27 @@ export default function AdvanceOrdersPanel({
                 const busy = busyId === o.id;
                 return (
                   <tr key={o.id} className="border-b border-transparent hover:bg-[#FFFFFF] transition-colors">
-                    <td className="p-4 text-xs font-semibold text-[#000000] whitespace-nowrap">{o.id}</td>
-                    <td className="p-4 text-xs font-bold text-[#000000] whitespace-nowrap">
+                    <td className="px-3 py-4 text-xs font-semibold text-[#000000] whitespace-nowrap">{o.id}</td>
+                    <td className="px-3 py-4 text-xs font-bold text-[#000000] whitespace-nowrap">
                       {new Date(o.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" })}
                       <span className="block text-[10px] font-semibold text-black/60">
                         {new Date(o.created_at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}
                       </span>
                     </td>
-                    <td className="p-4 text-xs font-bold text-[#000000]">{o.customer_name}</td>
-                    <td className="p-4 text-xs font-mono font-bold text-[#000000]">{o.customer_phone || "-"}</td>
-                    <td className="p-4 text-xs font-semibold text-[#000000] max-w-[200px]">
+                    <td className="px-3 py-4 text-xs font-bold text-[#000000]">{o.customer_name}</td>
+                    <td className="px-3 py-4 text-xs font-mono font-bold text-[#000000]">{o.customer_phone || "-"}</td>
+                    <td className="px-3 py-4 text-xs font-semibold text-[#000000] max-w-[150px]">
                       {o.items.slice(0, 2).map((i, k) => (
                         <p key={k} className="truncate">{i.qty}× {i.name}</p>
                       ))}
                       {o.items.length > 2 && <p className="text-black/45">+{o.items.length - 2} more</p>}
                     </td>
-                    <td className="p-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <p className="text-sm font-black text-[var(--brand-primary)]">{inr(o.total_amount)}</p>
                       <p className="text-[10px] font-semibold text-emerald-700">Paid {inr(paid)}</p>
                       {o.status !== "COMPLETED" && <p className="text-[10px] font-semibold text-red-600">Balance {inr(o.status === "CANCELLED" ? 0 : balanceDue(o))}</p>}
                     </td>
-                    <td className="p-4 text-xs font-bold text-[var(--brand-primary-dark)] whitespace-nowrap">
+                    <td className="px-3 py-4 text-xs font-bold text-[var(--brand-primary-dark)] whitespace-nowrap">
                       <input
                         type="date"
                         value={o.delivery_date ?? ""}
@@ -283,28 +283,28 @@ export default function AdvanceOrdersPanel({
                           const v = e.target.value || null;
                           run(o.id, () => actions.setDeliveryDate(o.id, v));
                         }}
-                        className="w-[132px] bg-white border border-black/10 hover:border-[var(--brand-primary)] focus:border-[var(--brand-primary)] rounded-lg px-2 py-1 text-xs font-bold text-[var(--brand-primary-dark)] outline-none cursor-pointer disabled:opacity-50"
+                        className="w-[124px] bg-white border border-black/10 hover:border-[var(--brand-primary)] focus:border-[var(--brand-primary)] rounded-lg px-2 py-1 text-xs font-bold text-[var(--brand-primary-dark)] outline-none cursor-pointer disabled:opacity-50"
                       />
                     </td>
-                    <td className="p-4">
-                      <span className={`inline-block px-3 py-1 rounded text-[10px] font-bold uppercase tracking-wider ${STATUS_STYLE[o.status]}`}>{o.status}</span>
-                      {isOpen && (
-                        <button
-                          onClick={() => run(o.id, () => actions.setStatus(o.id, o.status === "READY" ? "PENDING" : "READY"))}
-                          disabled={busy}
-                          className="block mt-1 text-[10px] font-black uppercase tracking-wider text-sky-700 hover:underline cursor-pointer"
-                        >
-                          {o.status === "READY" ? "Back to pending" : "Mark as ready"}
-                        </button>
-                      )}
-                      {o.finalized_order_id && (
-                        <a href={`${branch.invoiceBase}/${o.finalized_order_id}`} target="_blank" rel="noreferrer" className="block mt-1 text-[10px] font-bold text-black/50 hover:underline">
-                          Invoice {o.finalized_order_id}
-                        </a>
-                      )}
-                    </td>
-                    <td className="p-4">
+                    <td className="px-3 py-4">
                       <div className="flex flex-row items-center justify-end gap-1.5">
+                        <div className="flex flex-col items-end mr-1">
+                          <span className={`inline-block px-3 py-1 rounded text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${STATUS_STYLE[o.status]}`}>{o.status}</span>
+                          {o.finalized_order_id && (
+                            <a href={`${branch.invoiceBase}/${o.finalized_order_id}`} target="_blank" rel="noreferrer" className="mt-1 text-[9px] font-semibold text-black/50 hover:underline whitespace-nowrap">
+                              {o.finalized_order_id}
+                            </a>
+                          )}
+                        </div>
+                        {isOpen && (
+                          <IconBtn
+                            title={o.status === "READY" ? "Back to pending" : "Mark as ready"}
+                            tone={o.status === "READY" ? "bg-sky-100 text-sky-800" : "bg-sky-50 text-sky-700"}
+                            onClick={() => run(o.id, () => actions.setStatus(o.id, o.status === "READY" ? "PENDING" : "READY"))}
+                          >
+                            <Package className="w-4 h-4" />
+                          </IconBtn>
+                        )}
                         <IconBtn title="Send on WhatsApp" tone="bg-emerald-50 text-emerald-700" onClick={() => whatsapp(o)}><MessageCircle className="w-4 h-4" /></IconBtn>
                         <IconBtn title={o.status === "COMPLETED" ? "Open final bill" : "Open advance receipt"} tone="bg-[var(--brand-tint)] text-[var(--brand-primary-dark)]" onClick={() => setPreview(`${branch.receiptBase}/${o.id}`)}><FileText className="w-4 h-4" /></IconBtn>
                         <IconBtn title="Print" tone="bg-black/5 text-black/70" onClick={() => setPrintUrl(`${branch.receiptBase}/${o.id}`)}><Printer className="w-4 h-4" /></IconBtn>

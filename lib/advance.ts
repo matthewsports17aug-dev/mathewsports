@@ -83,12 +83,12 @@ export async function getAdvanceOrder(branch: BranchId, id: string): Promise<Adv
 
 const pad = (v: number, len: number) => String(v).padStart(len, "0");
 
-// DEP-YYYY-NNNN (e.g. DEP-2026-1912). Numbers are shared by both shops: a new
+// DEP-YYYY-NNNNN (e.g. DEP-2026-81411). Numbers are shared by both shops: a new
 // number is only used if neither branch's advance table already has it.
 async function newAdvanceId(): Promise<string> {
   const year = new Date(Date.now() + 5.5 * 3600 * 1000).getUTCFullYear(); // India year
   for (let i = 0; i < 30; i++) {
-    const id = `DEP-${year}-${pad(Math.floor(Math.random() * 10000), 4)}`;
+    const id = `DEP-${year}-${pad(Math.floor(Math.random() * 100000), 5)}`;
     const taken = await Promise.all(
       [CFG.pos1.advance, CFG.pos2.advance].map((t) => sb.from(t).select("id").eq("id", id).maybeSingle()),
     );

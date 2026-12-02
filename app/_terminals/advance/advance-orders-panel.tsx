@@ -256,8 +256,8 @@ export default function AdvanceOrdersPanel({
                 return (
                   <tr key={o.id} className="border-b border-black/5 last:border-0 hover:bg-black/[0.015] align-top">
                     <td className="px-4 py-3">
-                      <p className="font-mono text-xs font-bold">{o.id}</p>
-                      <p className="text-[10px] font-semibold text-[var(--brand-primary-dark)]">{new Date(o.created_at).toLocaleDateString("en-US", { timeZone: "Asia/Kolkata" })}</p>
+                      <p className="text-xs font-semibold text-[#000000] whitespace-nowrap">{o.id}</p>
+                      <p className="text-[10px] font-semibold text-black/60">{new Date(o.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" })}</p>
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-sm font-bold">{o.customer_name}</p>
@@ -360,8 +360,6 @@ export default function AdvanceOrdersPanel({
         <DetailsModal
           order={viewing}
           onClose={() => setViewing(null)}
-          onPrint={() => setPrintUrl(`${branch.receiptBase}/${viewing.id}`)}
-          onShare={() => whatsapp(viewing)}
         />
       )}
       {collecting && (
@@ -536,7 +534,7 @@ function Triple({ total, paid, balance }: { total: number; paid: number; balance
   );
 }
 
-function DetailsModal({ order: o, onClose, onPrint, onShare }: { order: AdvanceOrder; onClose: () => void; onPrint: () => void; onShare: () => void }) {
+function DetailsModal({ order: o, onClose }: { order: AdvanceOrder; onClose: () => void }) {
   const paid = o.payments.reduce((t, p) => t + p.amount, 0);
   return (
     <div className="fixed inset-0 z-[110] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
@@ -567,14 +565,6 @@ function DetailsModal({ order: o, onClose, onPrint, onShare }: { order: AdvanceO
             {o.notes && <p className="text-black/60">Notes: {o.notes}</p>}
           </div>
         )}
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button onClick={onPrint} className="h-11 rounded-xl border border-black/15 text-xs font-bold uppercase flex items-center justify-center gap-1.5 hover:bg-black/5 cursor-pointer">
-            <Printer className="w-4 h-4" /> Print receipt
-          </button>
-          <button onClick={onShare} className="h-11 rounded-xl bg-emerald-500 text-white text-xs font-bold uppercase flex items-center justify-center gap-1.5 cursor-pointer">
-            <MessageCircle className="w-4 h-4" /> Share receipt
-          </button>
-        </div>
       </div>
     </div>
   );

@@ -179,8 +179,8 @@ export default function AdvanceOrdersPanel({
       {/* Header Panel — same layout as Order History */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
         <div>
-          <h2 className="text-[28px] font-black text-[#000000] tracking-tight">Advance Orders</h2>
-          <p className="text-xs text-[#000000] font-semibold mt-1">Manage deposits and collect balances</p>
+          <h2 className="text-[28px] font-black text-[#000000] tracking-tight whitespace-nowrap">Advance Orders</h2>
+          <p className="text-xs text-[#000000] font-semibold mt-1 whitespace-nowrap">Manage deposits and collect balances</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
           <div className="flex flex-wrap items-center bg-[#FFFFFF] border border-black/10 rounded-xl p-1 gap-1 max-w-full">

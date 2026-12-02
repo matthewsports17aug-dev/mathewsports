@@ -22,10 +22,8 @@ import {
 // branch's orders table, which is when the sale counts in analytics.
 
 const CFG = {
-  // depMark: letter after the number so the two branches' advance IDs never clash
-  // (Matthew Sports DEP-2026-1912M, Vybe Girl DEP-2026-1912V).
-  pos1: { advance: "advance_orders", orders: "orders", rpc: "create_order", branch: POS1, depMark: "M" },
-  pos2: { advance: "pos2_advance_orders", orders: "pos2_orders", rpc: "pos2_create_order", branch: POS2, depMark: "V" },
+  pos1: { advance: "advance_orders", orders: "orders", rpc: "create_order", branch: POS1 },
+  pos2: { advance: "pos2_advance_orders", orders: "pos2_orders", rpc: "pos2_create_order", branch: POS2 },
 } as const;
 
 const n = (v: unknown) => Number(v ?? 0) || 0;
@@ -85,13 +83,17 @@ export async function getAdvanceOrder(branch: BranchId, id: string): Promise<Adv
 
 const pad = (v: number, len: number) => String(v).padStart(len, "0");
 
-async function newAdvanceId(branch: BranchId): Promise<string> {
+// DEP-YYYY-NNNN (e.g. DEP-2026-1912). Numbers are shared by both shops: a new
+// number is only used if neither branch's advance table already has it.
+async function newAdvanceId(): Promise<string> {
   const year = new Date(Date.now() + 5.5 * 3600 * 1000).getUTCFullYear(); // India year
-  for (let i = 0; i < 20; i++) {
-    // DEP-YYYY-NNNN + branch letter: DEP-2026-1912M (Matthew Sports), DEP-2026-1912V (Vybe Girl).
-    const id = `DEP-${year}-${pad(Math.floor(Math.random() * 10000), 4)}${CFG[branch].depMark}`;
-    const { data } = await sb.from(CFG[branch].advance).select("id").eq("id", id).maybeSingle();
-    if (!data) return id;
+  for (let i = 0; i < 30; i++) {
+    const id = `DEP-${year}-${pad(Math.floor(Math.random() * 10000), 4)}`;
+    const taken = await Promise.all(
+      [CFG.pos1.advance, CFG.pos2.advance].map((t) => sb.from(t).select("id").eq("id", id).maybeSingle()),
+    );
+    if (taken.some((r) => r.error)) throw taken.find((r) => r.error)!.error;
+    if (!taken.some((r) => r.data)) return id;
   }
   throw new Error("Could not allocate an advance order number. Try again.");
 }
@@ -150,7 +152,7 @@ export async function createAdvanceOrder(branch: BranchId, input: CreateAdvanceI
     throw new Error("Split amounts must add up to the deposit.");
   }
 
-  const id = await newAdvanceId(branch);
+  const id = await newAdvanceId();
   const row = {
     id,
     customer_name: input.customerName.trim() || "Guest",

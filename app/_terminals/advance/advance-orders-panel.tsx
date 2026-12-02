@@ -225,10 +225,10 @@ export default function AdvanceOrdersPanel({
 
       {/* Table */}
       <div className="bg-[#FFFFFF] border-2 border-black/10 rounded-xl shadow-sm overflow-x-auto">
-        <table className="w-full min-w-[1180px] text-left border-collapse">
+        <table className="w-full min-w-[1040px] text-left border-collapse">
           <thead>
             <tr className="bg-[#FFFFFF] border-b border-black/10">
-              {["Deposit ID", "Date & Time", "Customer Name", "Mobile Number", "Products", "Total Due", "Delivery"].map((h) => (
+              {["Deposit ID", "Date & Time", "Customer Name", "Mobile Number", "Total Due", "Delivery"].map((h) => (
                 <th key={h} className="px-3 py-4 text-[10px] font-bold text-[#000000] uppercase tracking-widest whitespace-nowrap">{h}</th>
               ))}
               <th className="px-3 py-4 text-[10px] font-bold text-[#000000] uppercase tracking-widest text-right">Status</th>
@@ -237,11 +237,11 @@ export default function AdvanceOrdersPanel({
           <tbody>
             {orders === null ? (
               <tr>
-                <td colSpan={8} className="p-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline text-black/40" /></td>
+                <td colSpan={7} className="p-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline text-black/40" /></td>
               </tr>
             ) : shown.length === 0 ? (
               <tr>
-                <td colSpan={8} className="p-10 text-center text-sm font-semibold text-black/45">
+                <td colSpan={7} className="p-10 text-center text-sm font-semibold text-black/45">
                   No advance orders {status !== "ALL" || query ? "match these filters" : "yet — use “Save as Advance Order” on the billing panel"}.
                 </td>
               </tr>
@@ -261,12 +261,6 @@ export default function AdvanceOrdersPanel({
                     </td>
                     <td className="px-3 py-4 text-xs font-bold text-[#000000]">{o.customer_name}</td>
                     <td className="px-3 py-4 text-xs font-mono font-bold text-[#000000]">{o.customer_phone || "-"}</td>
-                    <td className="px-3 py-4 text-xs font-semibold text-[#000000] max-w-[150px]">
-                      {o.items.slice(0, 2).map((i, k) => (
-                        <p key={k} className="truncate">{i.qty}× {i.name}</p>
-                      ))}
-                      {o.items.length > 2 && <p className="text-black/45">+{o.items.length - 2} more</p>}
-                    </td>
                     <td className="px-3 py-4 whitespace-nowrap">
                       <p className="text-sm font-black text-[var(--brand-primary)]">{inr(o.total_amount)}</p>
                       <p className="text-[10px] font-semibold text-emerald-700">Paid {inr(paid)}</p>

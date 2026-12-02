@@ -175,8 +175,9 @@ export default function AdvanceReceipt({
             </tbody>
           </table>
 
-          <div className="flex flex-wrap justify-between gap-6 pt-2">
-            <div className="flex-1 min-w-[200px] text-black/60">
+          {/* notes on the left, totals on the right at every paper size (A5 used to wrap the totals under the notes) */}
+          <div className="flex justify-between gap-6 pt-2">
+            <div className="min-w-0 flex-1 text-black/60">
               <p className="font-bold text-black/70">Please note:</p>
               {completed ? (
                 <>
@@ -193,7 +194,7 @@ export default function AdvanceReceipt({
               )}
               {o.notes && <p className="mt-2">Notes: {o.notes}</p>}
             </div>
-            <div className="w-full sm:w-80 space-y-1.5">
+            <div className="w-[min(320px,55%)] shrink-0 space-y-1.5">
               {totals.map(([l, r]) => <SRow key={l} l={l} r={r} />)}
               <SRow l="Order total" r={inr(o.total_amount)} bold />
               <div className="border-t border-black/10 my-1" />

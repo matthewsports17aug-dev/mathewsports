@@ -22,9 +22,9 @@ import {
 // branch's orders table, which is when the sale counts in analytics.
 
 const CFG = {
-  // depMark: letter before the number so the two branches' advance IDs never clash
-  // (Matthew Sports DEP-20261201-8891, Vybe Girl DEP-20261201-V8891).
-  pos1: { advance: "advance_orders", orders: "orders", rpc: "create_order", branch: POS1, depMark: "" },
+  // depMark: letter after the number so the two branches' advance IDs never clash
+  // (Matthew Sports DEP-2026-1912M, Vybe Girl DEP-2026-1912V).
+  pos1: { advance: "advance_orders", orders: "orders", rpc: "create_order", branch: POS1, depMark: "M" },
   pos2: { advance: "pos2_advance_orders", orders: "pos2_orders", rpc: "pos2_create_order", branch: POS2, depMark: "V" },
 } as const;
 
@@ -86,11 +86,10 @@ export async function getAdvanceOrder(branch: BranchId, id: string): Promise<Adv
 const pad = (v: number, len: number) => String(v).padStart(len, "0");
 
 async function newAdvanceId(branch: BranchId): Promise<string> {
-  const d = new Date(Date.now() + 5.5 * 3600 * 1000); // India date
-  const day = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1, 2)}${pad(d.getUTCDate(), 2)}`;
+  const year = new Date(Date.now() + 5.5 * 3600 * 1000).getUTCFullYear(); // India year
   for (let i = 0; i < 20; i++) {
-    // IGMOLS style: DEP-YYYYMMDD-NNNN (each branch has its own table, so numbers never mix).
-    const id = `DEP-${day}-${CFG[branch].depMark}${pad(Math.floor(Math.random() * 10000), 4)}`;
+    // DEP-YYYY-NNNN + branch letter: DEP-2026-1912M (Matthew Sports), DEP-2026-1912V (Vybe Girl).
+    const id = `DEP-${year}-${pad(Math.floor(Math.random() * 10000), 4)}${CFG[branch].depMark}`;
     const { data } = await sb.from(CFG[branch].advance).select("id").eq("id", id).maybeSingle();
     if (!data) return id;
   }

@@ -159,9 +159,9 @@ export default function InvoiceSheet({
           </tbody>
         </table>
 
-        <div className="flex flex-wrap justify-between gap-6 pt-2">
-          <div className="flex-1 min-w-[200px]" />
-          <div className="w-full sm:w-80 space-y-1.5">
+        {/* totals stay on the right at every paper size (A5 is narrower than the old wrap point) */}
+        <div className="flex justify-end pt-2">
+          <div className="w-[min(320px,62%)] shrink-0 space-y-1.5">
             {totals.map(([l, r]) => (
               <Row key={l} l={l} r={r} />
             ))}

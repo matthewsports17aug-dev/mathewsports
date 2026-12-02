@@ -34,10 +34,10 @@ type Period = "all" | "today" | "week" | "month" | "year" | "custom";
 type StatusFilter = "ALL" | AdvanceStatus;
 
 const STATUS_STYLE: Record<AdvanceStatus, string> = {
-  PENDING: "bg-amber-50 text-amber-800 border-amber-200",
-  READY: "bg-sky-50 text-sky-800 border-sky-200",
-  COMPLETED: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  CANCELLED: "bg-black/5 text-black/50 border-black/10",
+  PENDING: "bg-amber-500/10 text-amber-700",
+  READY: "bg-sky-500/10 text-sky-700",
+  COMPLETED: "bg-[#10B981]/10 text-[#10B981]",
+  CANCELLED: "bg-black/5 text-black/50",
 };
 
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -224,27 +224,24 @@ export default function AdvanceOrdersPanel({
       {error && <p className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">{error}</p>}
 
       {/* Table */}
-      <div className="bg-white border border-black/10 rounded-2xl shadow-sm overflow-x-auto">
-        <table className="w-full min-w-[980px] text-left">
+      <div className="bg-[#FFFFFF] border-2 border-black/10 rounded-xl shadow-sm overflow-x-auto">
+        <table className="w-full min-w-[1100px] text-left border-collapse">
           <thead>
-            <tr className="border-b border-black/10 bg-black/[0.02] text-[10px] font-black uppercase tracking-wider text-[var(--brand-primary-dark)]">
-              <th className="px-4 py-3">Deposit ID</th>
-              <th className="px-4 py-3">Customer</th>
-              <th className="px-4 py-3">Products</th>
-              <th className="px-4 py-3">Total / Paid / Balance</th>
-              <th className="px-4 py-3">Delivery</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+            <tr className="bg-[#FFFFFF] border-b border-black/10">
+              {["Deposit ID", "Date & Time", "Customer Name", "Mobile Number", "Products", "Total Due", "Delivery", "Status"].map((h) => (
+                <th key={h} className="p-4 text-[10px] font-bold text-[#000000] uppercase tracking-widest whitespace-nowrap">{h}</th>
+              ))}
+              <th className="p-4 text-[10px] font-bold text-[#000000] uppercase tracking-widest text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
             {orders === null ? (
               <tr>
-                <td colSpan={7} className="p-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline text-black/40" /></td>
+                <td colSpan={9} className="p-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline text-black/40" /></td>
               </tr>
             ) : shown.length === 0 ? (
               <tr>
-                <td colSpan={7} className="p-10 text-center text-sm font-semibold text-black/45">
+                <td colSpan={9} className="p-10 text-center text-sm font-semibold text-black/45">
                   No advance orders {status !== "ALL" || query ? "match these filters" : "yet — use “Save as Advance Order” on the billing panel"}.
                 </td>
               </tr>
@@ -254,27 +251,28 @@ export default function AdvanceOrdersPanel({
                 const isOpen = o.status === "PENDING" || o.status === "READY";
                 const busy = busyId === o.id;
                 return (
-                  <tr key={o.id} className="border-b border-black/5 last:border-0 hover:bg-black/[0.015] align-top">
-                    <td className="px-4 py-3">
-                      <p className="text-xs font-semibold text-[#000000] whitespace-nowrap">{o.id}</p>
-                      <p className="text-[10px] font-semibold text-black/60">{new Date(o.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" })}</p>
+                  <tr key={o.id} className="border-b border-transparent hover:bg-[#FFFFFF] transition-colors">
+                    <td className="p-4 text-xs font-semibold text-[#000000] whitespace-nowrap">{o.id}</td>
+                    <td className="p-4 text-xs font-bold text-[#000000] whitespace-nowrap">
+                      {new Date(o.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" })}
+                      <span className="block text-[10px] font-semibold text-black/60">
+                        {new Date(o.created_at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}
+                      </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <p className="text-sm font-bold">{o.customer_name}</p>
-                      <p className="text-[11px] text-black/50">{o.customer_phone || "—"}</p>
-                    </td>
-                    <td className="px-4 py-3 text-xs font-semibold max-w-[220px]">
+                    <td className="p-4 text-xs font-bold text-[#000000]">{o.customer_name}</td>
+                    <td className="p-4 text-xs font-mono font-bold text-[#000000]">{o.customer_phone || "-"}</td>
+                    <td className="p-4 text-xs font-semibold text-[#000000] max-w-[200px]">
                       {o.items.slice(0, 2).map((i, k) => (
                         <p key={k} className="truncate">{i.qty}× {i.name}</p>
                       ))}
                       {o.items.length > 2 && <p className="text-black/45">+{o.items.length - 2} more</p>}
                     </td>
-                    <td className="px-4 py-3 text-xs font-bold leading-5">
-                      <p>Total: {inr(o.total_amount)}</p>
-                      <p className="text-emerald-700">Paid: {inr(paid)}</p>
-                      {o.status !== "COMPLETED" && <p className="text-red-600">Balance: {inr(o.status === "CANCELLED" ? 0 : balanceDue(o))}</p>}
+                    <td className="p-4 whitespace-nowrap">
+                      <p className="text-sm font-black text-[var(--brand-primary)]">{inr(o.total_amount)}</p>
+                      <p className="text-[10px] font-semibold text-emerald-700">Paid {inr(paid)}</p>
+                      {o.status !== "COMPLETED" && <p className="text-[10px] font-semibold text-red-600">Balance {inr(o.status === "CANCELLED" ? 0 : balanceDue(o))}</p>}
                     </td>
-                    <td className="px-4 py-3 text-xs font-bold text-[var(--brand-primary-dark)] whitespace-nowrap">
+                    <td className="p-4 text-xs font-bold text-[var(--brand-primary-dark)] whitespace-nowrap">
                       <input
                         type="date"
                         value={o.delivery_date ?? ""}
@@ -288,8 +286,8 @@ export default function AdvanceOrdersPanel({
                         className="w-[132px] bg-white border border-black/10 hover:border-[var(--brand-primary)] focus:border-[var(--brand-primary)] rounded-lg px-2 py-1 text-xs font-bold text-[var(--brand-primary-dark)] outline-none cursor-pointer disabled:opacity-50"
                       />
                     </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-block px-2 py-0.5 rounded-md border text-[10px] font-black uppercase tracking-wider ${STATUS_STYLE[o.status]}`}>{o.status}</span>
+                    <td className="p-4">
+                      <span className={`inline-block px-3 py-1 rounded text-[10px] font-bold uppercase tracking-wider ${STATUS_STYLE[o.status]}`}>{o.status}</span>
                       {isOpen && (
                         <button
                           onClick={() => run(o.id, () => actions.setStatus(o.id, o.status === "READY" ? "PENDING" : "READY"))}
@@ -305,8 +303,8 @@ export default function AdvanceOrdersPanel({
                         </a>
                       )}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1.5">
+                    <td className="p-4">
+                      <div className="flex flex-row items-center justify-end gap-1.5">
                         <IconBtn title="Send on WhatsApp" tone="bg-emerald-50 text-emerald-700" onClick={() => whatsapp(o)}><MessageCircle className="w-4 h-4" /></IconBtn>
                         <IconBtn title={o.status === "COMPLETED" ? "Open final bill" : "Open advance receipt"} tone="bg-[var(--brand-tint)] text-[var(--brand-primary-dark)]" onClick={() => setPreview(`${branch.receiptBase}/${o.id}`)}><FileText className="w-4 h-4" /></IconBtn>
                         <IconBtn title="Print" tone="bg-black/5 text-black/70" onClick={() => setPrintUrl(`${branch.receiptBase}/${o.id}`)}><Printer className="w-4 h-4" /></IconBtn>
@@ -439,7 +437,7 @@ function Stat({ label, value, icon, tone }: { label: string; value: string; icon
 
 function IconBtn({ title, tone, onClick, children }: { title: string; tone: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} title={title} aria-label={title} className={`w-9 h-9 rounded-xl flex items-center justify-center hover:brightness-95 transition cursor-pointer ${tone}`}>
+    <button onClick={onClick} title={title} aria-label={title} className={`w-8 h-8 rounded-md flex items-center justify-center hover:brightness-95 transition-colors cursor-pointer ${tone}`}>
       {children}
     </button>
   );

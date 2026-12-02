@@ -2274,14 +2274,14 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                         <button
                           type="button"
                           onClick={() => setApplyGST(false)}
-                          className={`flex-1 py-1.5 rounded-full text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer ${!applyGST ? "bg-[#111827] text-white shadow-sm" : "text-[#000000]"}`}
+                          className={`flex-1 py-1.5 rounded-full text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer ${!applyGST ? "bg-[var(--brand-tint)] text-[var(--brand-primary-dark)] ring-1 ring-[var(--brand-primary)]/40 shadow-sm" : "text-[#000000]"}`}
                         >
                           Non-GST Bill
                         </button>
                         <button
                           type="button"
                           onClick={() => setApplyGST(true)}
-                          className={`flex-1 py-1.5 rounded-full text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer ${applyGST ? "bg-[var(--brand-primary)] text-[var(--brand-on-primary)] shadow-sm" : "text-[#000000]"}`}
+                          className={`flex-1 py-1.5 rounded-full text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer ${applyGST ? "bg-[var(--brand-tint)] text-[var(--brand-primary-dark)] ring-1 ring-[var(--brand-primary)]/40 shadow-sm" : "text-[#000000]"}`}
                         >
                           GST Invoice
                         </button>

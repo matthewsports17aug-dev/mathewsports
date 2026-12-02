@@ -95,7 +95,7 @@ export default function PaymentPicker({
             }}
             className={`py-1.5 px-1 rounded-lg text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer border ${
               value.mode === m
-                ? "bg-[var(--brand-primary)] text-[var(--brand-on-primary)] border-[var(--brand-primary)] shadow-sm"
+                ? "bg-[var(--brand-tint)] text-[var(--brand-primary-dark)] border-[var(--brand-primary)] shadow-sm"
                 : "bg-white text-[#000000] border-black/10 hover:border-[var(--brand-primary)]"
             }`}
           >

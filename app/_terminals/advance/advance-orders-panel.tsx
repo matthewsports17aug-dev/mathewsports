@@ -225,7 +225,7 @@ export default function AdvanceOrdersPanel({
 
       {/* Table */}
       <div className="bg-[#FFFFFF] border-2 border-black/10 rounded-xl shadow-sm overflow-x-auto">
-        <table className="w-full min-w-[1000px] text-left border-collapse">
+        <table className="w-full min-w-[940px] text-left border-collapse">
           <thead>
             <tr className="bg-[#FFFFFF] border-b border-black/10">
               {["Deposit ID", "Date & Time", "Customer Name", "Mobile Number", "Products", "Total Due", "Delivery"].map((h) => (
@@ -287,15 +287,15 @@ export default function AdvanceOrdersPanel({
                       />
                     </td>
                     <td className="px-3 py-4">
-                      <div className="flex flex-row items-center justify-end gap-1.5">
-                        <div className="flex flex-col items-end mr-1">
-                          <span className={`inline-block px-3 py-1 rounded text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${STATUS_STYLE[o.status]}`}>{o.status}</span>
-                          {o.finalized_order_id && (
-                            <a href={`${branch.invoiceBase}/${o.finalized_order_id}`} target="_blank" rel="noreferrer" className="mt-1 text-[9px] font-semibold text-black/50 hover:underline whitespace-nowrap">
-                              {o.finalized_order_id}
-                            </a>
-                          )}
-                        </div>
+                      <div className="flex items-center justify-end gap-2 mb-1.5">
+                        {o.finalized_order_id && (
+                          <a href={`${branch.invoiceBase}/${o.finalized_order_id}`} target="_blank" rel="noreferrer" className="text-[9px] font-semibold text-black/50 hover:underline whitespace-nowrap">
+                            {o.finalized_order_id}
+                          </a>
+                        )}
+                        <span className={`inline-block px-3 py-1 rounded text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${STATUS_STYLE[o.status]}`}>{o.status}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto max-w-[184px]">
                         {isOpen && (
                           <IconBtn
                             title={o.status === "READY" ? "Back to pending" : "Mark as ready"}

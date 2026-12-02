@@ -225,7 +225,7 @@ export default function AdvanceOrdersPanel({
 
       {/* Table */}
       <div className="bg-[#FFFFFF] border-2 border-black/10 rounded-xl shadow-sm overflow-x-auto">
-        <table className="w-full min-w-[1040px] text-left border-collapse">
+        <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-[#FFFFFF] border-b border-black/10">
               {["Deposit ID", "Date & Time", "Customer Name", "Mobile Number", "Total Due", "Delivery"].map((h) => (

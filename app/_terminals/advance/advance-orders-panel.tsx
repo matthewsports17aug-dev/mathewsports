@@ -12,7 +12,7 @@ import {
   MessageCircle,
   Package,
   Printer,
-  RefreshCw,
+  Download,
   Search,
   Trash2,
   X,
@@ -58,12 +58,13 @@ export default function AdvanceOrdersPanel({
   refreshKey?: number;
 }) {
   const [orders, setOrders] = useState<AdvanceOrder[] | null>(null);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [period, setPeriod] = useState<Period>("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [query, setQuery] = useState("");
+  const [qId, setQId] = useState("");
+  const [qName, setQName] = useState("");
+  const [qPhone, setQPhone] = useState("");
   const [status, setStatus] = useState<StatusFilter>("ALL");
   const [viewing, setViewing] = useState<AdvanceOrder | null>(null);
   const [collecting, setCollecting] = useState<AdvanceOrder | null>(null);
@@ -83,8 +84,7 @@ export default function AdvanceOrdersPanel({
         .catch((e) => {
           console.error(e);
           setError("Couldn't load advance orders.");
-        })
-        .finally(() => setLoading(false)),
+        }),
     [actions],
   );
 
@@ -116,14 +116,41 @@ export default function AdvanceOrdersPanel({
 
   const inRange = useMemo(() => (orders ?? []).filter((o) => inPeriod(o.created_at)), [orders, inPeriod]);
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const has = (v: string, q: string) => !q.trim() || v.toLowerCase().includes(q.trim().toLowerCase());
     return inRange.filter(
-      (o) =>
-        (status === "ALL" || o.status === status) &&
-        (!q ||
-          [o.id, o.customer_name, o.customer_phone, o.status, ...o.items.map((i) => i.name)].some((s) => s.toLowerCase().includes(q))),
+      (o) => (status === "ALL" || o.status === status) && has(o.id, qId) && has(o.customer_name, qName) && has(o.customer_phone, qPhone),
     );
-  }, [inRange, query, status]);
+  }, [inRange, qId, qName, qPhone, status]);
+
+  const exportCsv = () => {
+    const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = [
+      ["Deposit ID", "Date", "Time", "Customer Name", "Mobile Number", "Total", "Paid", "Balance", "Delivery", "Status", "Invoice"],
+      ...shown.map((o) => {
+        const d = new Date(o.created_at);
+        const paid = o.payments.reduce((t, p) => t + p.amount, 0);
+        return [
+          o.id,
+          d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }),
+          d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }),
+          o.customer_name,
+          o.customer_phone,
+          o.total_amount,
+          paid,
+          o.status === "PENDING" || o.status === "READY" ? balanceDue(o) : 0,
+          o.delivery_date ?? "",
+          o.status,
+          o.finalized_order_id ?? "",
+        ];
+      }),
+    ];
+    const blob = new Blob([rows.map((r) => r.map(cell).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `advance-orders-${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
 
   const open = inRange.filter((o) => o.status === "PENDING" || o.status === "READY");
   const stats = {
@@ -149,15 +176,15 @@ export default function AdvanceOrdersPanel({
 
   return (
     <div className="flex-1 flex flex-col max-w-[1400px] mx-auto w-full pb-8 pr-2 animate-in fade-in duration-300">
-      {/* Header */}
-      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-6">
+      {/* Header Panel — same layout as Order History */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
         <div>
-          <h2 className="text-[28px] font-black text-black tracking-tight">Advance Orders</h2>
-          <p className="text-xs font-semibold text-black/60">Partial-payment holds — revenue is recognised only when the balance is collected.</p>
+          <h2 className="text-[28px] font-black text-[#000000] tracking-tight">Advance Orders</h2>
+          <p className="text-xs text-[#000000] font-semibold mt-1">Manage deposits and collect balances</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-white border border-black/10 rounded-xl p-1 shadow-sm">
-            <span className="px-2 text-[9px] font-bold uppercase tracking-wider">Period:</span>
+        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+          <div className="flex flex-wrap items-center bg-[#FFFFFF] border border-black/10 rounded-xl p-1 gap-1 max-w-full">
+            <span className="text-[9px] font-bold text-[#000000] uppercase tracking-wider px-2">Period:</span>
             {(["all", "today", "week", "month", "year"] as const).map((p) => (
               <button
                 key={p}
@@ -166,29 +193,46 @@ export default function AdvanceOrdersPanel({
                   setFrom("");
                   setTo("");
                 }}
-                className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider cursor-pointer ${
-                  period === p ? "bg-[var(--brand-primary-dark)] text-[var(--brand-on-primary)]" : "hover:bg-black/5"
+                className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  period === p ? "bg-[var(--brand-primary-dark)] text-[var(--brand-on-primary)] shadow-sm" : "text-[#000000] hover:bg-[#000000]/5"
                 }`}
               >
-                {p === "all" ? "All time" : p === "today" ? "Today" : `This ${p}`}
+                {p === "all" ? "All Time" : p === "today" ? "Today" : p === "week" ? "This Week" : p === "month" ? "This Month" : "This Year"}
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2 bg-white border border-black/10 rounded-xl px-3 py-1.5 shadow-sm">
-            <span className="text-[9px] font-bold uppercase">From:</span>
-            <input type="date" value={from} onChange={(e) => { setPeriod("custom"); setFrom(e.target.value); }} className="text-xs font-bold outline-none w-[118px] cursor-pointer" />
-            <span className="text-[9px] font-bold uppercase">To:</span>
-            <input type="date" value={to} onChange={(e) => { setPeriod("custom"); setTo(e.target.value); }} className="text-xs font-bold outline-none w-[118px] cursor-pointer" />
+          <div className="flex flex-wrap items-center border rounded-xl px-3 py-1.5 gap-2 shadow-sm bg-white border-black/10 min-w-0">
+            <div className="flex items-center gap-1">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-[#000000]">From:</span>
+              <input
+                type="date"
+                value={from}
+                onChange={(e) => {
+                  setPeriod("custom");
+                  setFrom(e.target.value);
+                }}
+                className="text-xs font-bold bg-transparent border-none outline-none focus:ring-0 cursor-pointer text-[#000000] w-[115px]"
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-[#000000]">To:</span>
+              <input
+                type="date"
+                value={to}
+                onChange={(e) => {
+                  setPeriod("custom");
+                  setTo(e.target.value);
+                }}
+                className="text-xs font-bold bg-transparent border-none outline-none focus:ring-0 cursor-pointer text-[#000000] w-[115px]"
+              />
+            </div>
           </div>
           <button
-            onClick={() => {
-              setLoading(true);
-              reload();
-            }}
-            className="w-9 h-9 rounded-xl bg-white border border-black/10 shadow-sm flex items-center justify-center cursor-pointer"
-            title="Refresh"
+            onClick={exportCsv}
+            className="flex items-center gap-1.5 px-4 py-2 border-2 border-[var(--brand-primary)] bg-transparent text-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-[var(--brand-on-primary)] rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer shadow-sm"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            <Download className="w-3.5 h-3.5" />
+            Export CSV
           </button>
         </div>
       </div>
@@ -200,24 +244,34 @@ export default function AdvanceOrdersPanel({
         <Stat label="Completed deposits" value={String(stats.completed)} icon={<CheckCircle2 className="w-5 h-5 text-[#16A34A]" />} tone="bg-[#DCFCE7]" />
       </div>
 
-      {/* Search + status */}
-      <div className="flex flex-col lg:flex-row gap-3 bg-white border border-black/10 rounded-2xl p-3 shadow-sm mb-4">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by ID, customer, phone, product or status" className="w-full h-10 pl-9 pr-3 rounded-xl border border-black/10 text-sm outline-none focus:border-[var(--brand-primary)]" />
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {(["ALL", "PENDING", "READY", "COMPLETED", "CANCELLED"] as const).map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatus(s)}
-              className={`px-3.5 h-10 rounded-xl text-[10px] font-black uppercase tracking-wider cursor-pointer ${
-                status === s ? "bg-[var(--brand-primary)] text-[var(--brand-on-primary)]" : "bg-black/[0.04] hover:bg-black/[0.08]"
-              }`}
-            >
-              {s === "ALL" ? "All" : s.toLowerCase()}
-            </button>
-          ))}
+      {/* Search and Filters Bar — same as Order History */}
+      <div className="bg-white border-2 border-black/10 rounded-xl p-4 mb-6 shadow-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 w-full">
+          <div>
+            <label className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider mb-1">Search Deposit ID</label>
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[#000000] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input type="text" placeholder="e.g. DEP-..." value={qId} onChange={(e) => setQId(e.target.value)} className="w-full bg-[#FFFFFF]/30 border border-black/10 focus:border-[var(--brand-primary)] rounded-lg pl-8 pr-3 py-1.5 text-xs font-semibold text-[#000000] focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider mb-1">Customer Name</label>
+            <input type="text" placeholder="Search name..." value={qName} onChange={(e) => setQName(e.target.value)} className="w-full bg-[#FFFFFF]/30 border border-black/10 focus:border-[var(--brand-primary)] rounded-lg px-3 py-1.5 text-xs font-semibold text-[#000000] focus:outline-none" />
+          </div>
+          <div>
+            <label className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider mb-1">Customer Phone</label>
+            <input type="text" placeholder="Search phone..." value={qPhone} onChange={(e) => setQPhone(e.target.value)} className="w-full bg-[#FFFFFF]/30 border border-black/10 focus:border-[var(--brand-primary)] rounded-lg px-3 py-1.5 text-xs font-semibold text-[#000000] focus:outline-none" />
+          </div>
+          <div>
+            <label className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider mb-1">Order Status</label>
+            <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className="w-full bg-[#FFFFFF]/30 border border-black/10 focus:border-[var(--brand-primary)] rounded-lg px-3 py-1.5 text-xs font-bold text-[#000000] focus:outline-none cursor-pointer">
+              <option value="ALL">All Statuses</option>
+              <option value="PENDING">Pending</option>
+              <option value="READY">Ready</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -242,7 +296,7 @@ export default function AdvanceOrdersPanel({
             ) : shown.length === 0 ? (
               <tr>
                 <td colSpan={7} className="p-10 text-center text-sm font-semibold text-black/45">
-                  No advance orders {status !== "ALL" || query ? "match these filters" : "yet — use “Save as Advance Order” on the billing panel"}.
+                  No advance orders {status !== "ALL" || qId || qName || qPhone ? "match these filters" : "yet — use “Save as Advance Order” on the billing panel"}.
                 </td>
               </tr>
             ) : (

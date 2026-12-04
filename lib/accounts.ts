@@ -49,7 +49,7 @@ async function allWithHashes() {
   return data ?? [];
 }
 
-// Which account wins if two ever share a passcode: Matthew Sports first.
+// Which account wins if two ever share a passcode: Matthew Sports first (staff, then its admin), then the owner, then Vybe Girl.
 const LOGIN_ORDER = (a: Account) =>
   a.role === "staff" && a.branch === "pos1" ? 0 : a.role === "admin" && a.branch === "pos1" ? 1 : a.role === "admin" ? 2 : 3;
 

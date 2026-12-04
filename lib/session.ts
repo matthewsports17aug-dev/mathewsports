@@ -81,7 +81,7 @@ export async function getSession(): Promise<Session | null> {
   return account;
 }
 
-/** The owner: an admin tied to no branch — sees both shops. A Matthew Sports admin has branch "pos1". */
+/** The owner: an admin tied to no branch — sees both shops. A branch admin (pos1 / pos2) sees only that shop. */
 export const isOwner = (s: Session | null) => !!s && s.role === "admin" && s.branch === null;
 
 export const canUseBranch = (s: Session | null, branch: BranchId) =>

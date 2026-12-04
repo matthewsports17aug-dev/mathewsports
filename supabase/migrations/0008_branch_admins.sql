@@ -1,6 +1,7 @@
 -- ── Branch admins and the owner ───────────────────────────────────
 -- admin, branch null   → owner: both branches + the admin panel with every branch
 -- admin, branch 'pos1' → Matthew Sports admin: its terminal + an admin panel for it only
+-- admin, branch 'pos2' → Vybe Girl admin: likewise for Vybe Girl
 -- staff, branch set    → one branch's billing terminal only
 -- Everyone signs in through one passcode box; the passcode decides where they land.
 

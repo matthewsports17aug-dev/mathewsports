@@ -1,6 +1,7 @@
 // Writes the passcodes from .env into the database:
 //   OWNER_PASSCODE   → account "owner"  (both branches + admin panel with every branch)
 //   ADMIN_PASSCODE   → account "admin"  (Matthew Sports admin panel only; needs migration 0008)
+//   VYBE_ADMIN_PASSCODE → account "vybe-admin" (Vybe Girl admin panel only)
 //   STAFF1_PASSCODE  → account "staff1" (Matthew Sports / pos1)
 //   STAFF2_PASSCODE  → account "staff2" (Vybe Girl / pos2)
 //
@@ -28,6 +29,7 @@ const hash = (pw) => {
 const wanted = [
   { env: "OWNER_PASSCODE", id: "owner", role: "admin", branch: null, name: "Owner" },
   { env: "ADMIN_PASSCODE", id: "admin", role: "admin", branch: "pos1", name: "Administrator" },
+  { env: "VYBE_ADMIN_PASSCODE", id: "vybe-admin", role: "admin", branch: "pos2", name: "Vybe Girl Admin" },
   { env: "STAFF1_PASSCODE", id: "staff1", role: "staff", branch: "pos1", name: "Matthew Sports Staff" },
   { env: "STAFF2_PASSCODE", id: "staff2", role: "staff", branch: "pos2", name: "Vybe Girl Staff" },
 ];

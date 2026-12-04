@@ -116,8 +116,8 @@ async function branchOverview(branch: BranchConfig, prefix: string, invoiceBase:
 
 export async function overviewAction(): Promise<BranchOverview[]> {
   const me = await requireAdmin();
-  // A Matthew Sports admin sees Matthew Sports only; the owner sees both shops.
-  if (!isOwner(me)) return [await branchOverview(POS1, "", "/invoice")];
+  // A branch admin sees their own shop only; the owner sees both shops.
+  if (!isOwner(me)) return [me.branch === "pos2" ? await branchOverview(POS2, "pos2_", "/pos2/invoice") : await branchOverview(POS1, "", "/invoice")];
   return Promise.all([branchOverview(POS1, "", "/invoice"), branchOverview(POS2, "pos2_", "/pos2/invoice")]);
 }
 

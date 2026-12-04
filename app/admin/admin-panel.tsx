@@ -647,8 +647,8 @@ function PasswordRow({ a, branch }: { a: Account; branch?: BranchOverview }) {
 function AddAccount({ branches, owner, onCreated }: { branches: BranchOverview[]; owner: boolean; onCreated: () => void }) {
   const [role, setRole] = useState<Role>("staff");
   const [branch, setBranch] = useState<BranchId>("pos1");
-  // Owner only: a new admin can be a Matthew Sports admin, or another owner who sees every branch.
-  const [adminScope, setAdminScope] = useState<"pos1" | "all">("pos1");
+  // Owner only: a new admin can be one shop's admin, or another owner who sees every branch.
+  const [adminScope, setAdminScope] = useState<BranchId | "all">("pos1");
   const [name, setName] = useState("");
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
@@ -661,7 +661,7 @@ function AddAccount({ branches, owner, onCreated }: { branches: BranchOverview[]
     const r = await createAccountAction({
       displayName: name,
       role,
-      branch: role === "staff" ? branch : adminScope === "all" ? null : "pos1",
+      branch: role === "staff" ? branch : adminScope === "all" ? null : adminScope,
       password: pw,
     });
     setBusy(false);
@@ -710,10 +710,10 @@ function AddAccount({ branches, owner, onCreated }: { branches: BranchOverview[]
         )}
 
         {role === "admin" && owner && (
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/[0.04] animate-in fade-in duration-200">
-            {(["pos1", "all"] as const).map((sc) => (
-              <button key={sc} type="button" onClick={() => setAdminScope(sc)} className={`h-9 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer ${adminScope === sc ? "bg-white shadow-sm text-black" : "text-black/50"}`}>
-                {sc === "pos1" ? `${branches.find((b) => b.id === "pos1")?.shopName ?? "Branch"} only` : "Owner · all branches"}
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/[0.04] animate-in fade-in duration-200">
+            {[...branches.map((b) => b.id), "all" as const].map((sc) => (
+              <button key={sc} type="button" onClick={() => setAdminScope(sc)} className={`h-9 px-1 rounded-lg text-[10px] font-bold uppercase tracking-wider truncate transition-all cursor-pointer ${adminScope === sc ? "bg-white shadow-sm text-black" : "text-black/50"}`}>
+                {sc === "all" ? "Owner · all" : `${branches.find((b) => b.id === sc)?.shopName ?? sc} only`}
               </button>
             ))}
           </div>

@@ -8,7 +8,7 @@ Built with Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4 and Supa
 
 1. Install dependencies: `npm install`
 2. Copy `.env.example` to `.env` and fill in `SESSION_SECRET`, the Supabase URL and key, and the three passcodes (`ADMIN_PASSCODE`, `STAFF1_PASSCODE`, `STAFF2_PASSCODE`).
-3. Run `supabase/migrations/0001` → `0007` in order in the Supabase SQL editor.
+3. Run `supabase/migrations/0001` → `0008` in order in the Supabase SQL editor.
 4. Run `npm run accounts` to write the passcodes from `.env` into the database.
 5. `npm run dev` and open `/login`.
 

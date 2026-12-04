@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
+import { getSession, isOwner } from "@/lib/session";
+import { getShopProfile } from "@/lib/shop";
 import AdminPanel from "./admin-panel";
 
-export const metadata: Metadata = {
-  title: "Admin Panel · Matthew Sports & Vybe Girl",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const session = await getSession();
+  if (isOwner(session)) {
+    const [a, b] = await Promise.all([getShopProfile("pos1"), getShopProfile("pos2")]);
+    return { title: `Admin Panel · ${a.shopName} & ${b.shopName}` };
+  }
+  return { title: `Admin Panel · ${(await getShopProfile("pos1")).shopName}` };
+}
 
 export default async function AdminPage() {
   const session = await getSession();
-  if (session?.role !== "admin") redirect("/login?mode=admin");
-  return <AdminPanel adminName={session.display_name || session.id} />;
+  if (session?.role !== "admin") redirect("/login");
+  return <AdminPanel adminName={session.display_name || session.id} owner={isOwner(session)} />;
 }

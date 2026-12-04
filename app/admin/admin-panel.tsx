@@ -45,7 +45,7 @@ const inr = (n: number) =>
 const inrShort = (n: number) =>
   "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 
-export default function AdminPanel({ adminName }: { adminName: string }) {
+export default function AdminPanel({ adminName, owner }: { adminName: string; owner: boolean }) {
   const [view, setView] = useState<View>("overview");
   const [scope, setScope] = useState<Scope>("all");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -84,7 +84,7 @@ export default function AdminPanel({ adminName }: { adminName: string }) {
 
   const logout = async () => {
     await adminLogoutAction();
-    window.location.replace("/login?mode=admin");
+    window.location.replace("/login");
   };
 
   const go = (v: View) => {
@@ -112,7 +112,7 @@ export default function AdminPanel({ adminName }: { adminName: string }) {
         <div className="p-6 flex items-center gap-3 border-b border-white/10">
           {/* One tile per shop, same size and style as the POS sidebar logo */}
           <div className="flex items-center gap-1.5 shrink-0">
-            {(data ?? [null, null]).map((b, i) =>
+            {(data ?? (owner ? [null, null] : [null])).map((b, i) =>
               b ? (
                 <span
                   key={b.id}
@@ -139,6 +139,7 @@ export default function AdminPanel({ adminName }: { adminName: string }) {
           </button>
         </div>
 
+        {owner && (
         <div className="px-5 pt-5">
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/40 mb-2">Operating branch</p>
           <div className="relative">
@@ -158,6 +159,7 @@ export default function AdminPanel({ adminName }: { adminName: string }) {
             <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-white/60" />
           </div>
         </div>
+        )}
 
         <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-1">
           <NavItem active={view === "overview"} onClick={() => go("overview")} icon={<LayoutDashboard className="w-[18px] h-[18px]" />}>
@@ -218,7 +220,7 @@ export default function AdminPanel({ adminName }: { adminName: string }) {
               onRefresh={load}
             />
           ) : (
-            <Staff branches={data ?? []} />
+            <Staff branches={data ?? []} owner={owner} />
           )}
         </div>
 
@@ -437,7 +439,7 @@ function BranchCard({ b }: { b: BranchOverview }) {
 // ═════════════════════════════════════════════════════════════════
 //  Staff & memberships
 // ═════════════════════════════════════════════════════════════════
-function Staff({ branches }: { branches: BranchOverview[] }) {
+function Staff({ branches, owner }: { branches: BranchOverview[]; owner: boolean }) {
   const [me, setMe] = useState("");
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [error, setError] = useState("");
@@ -492,7 +494,7 @@ function Staff({ branches }: { branches: BranchOverview[] }) {
       </Card>
 
       <div className="grid xl:grid-cols-2 gap-6">
-        <AddAccount branches={branches} onCreated={load} />
+        <AddAccount branches={branches} owner={owner} onCreated={load} />
         <Card title="Change passcodes" subtitle="Takes effect immediately — that person is signed out everywhere.">
           <ul className="divide-y divide-black/5">
             {(accounts ?? []).map((a) => (
@@ -559,10 +561,10 @@ function RosterRow({ a, isMe, branch, onChanged }: { a: Account; isMe: boolean; 
       </div>
       <div className="ml-auto text-right">
         <p className="text-xs font-black" style={{ color: branch ? branch.colors.primaryDark : "#141414" }}>
-          {branch ? branch.shopName : "All branches + admin panel"}
+          {branch ? `${branch.shopName}${a.role === "admin" ? " + admin panel" : ""}` : "All branches + admin panel"}
         </p>
         <p className="text-[10px] font-semibold text-black/40 flex items-center justify-end gap-1">
-          {branch ? <><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Branch-restricted</> : <><Globe className="w-3 h-3" /> Full access</>}
+          {branch ? <><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Branch-restricted</> : <><Globe className="w-3 h-3" /> Owner · full access</>}
         </p>
       </div>
       {!isMe &&
@@ -626,7 +628,7 @@ function PasswordRow({ a, branch }: { a: Account; branch?: BranchOverview }) {
         <Avatar a={a} branch={branch} />
         <div className="w-28 shrink-0 min-w-0">
           <p className="text-sm font-bold truncate">{a.display_name || a.id}</p>
-          <p className="text-[10px] font-semibold text-black/40 truncate">{branch ? branch.shopName : "Admin"}</p>
+          <p className="text-[10px] font-semibold text-black/40 truncate">{branch ? `${branch.shopName}${a.role === "admin" ? " admin" : ""}` : "Owner"}</p>
         </div>
         <PasswordInput value={pw} onChange={(v) => { setPw(v); setError(""); }} placeholder="New passcode" />
         <button
@@ -642,9 +644,11 @@ function PasswordRow({ a, branch }: { a: Account; branch?: BranchOverview }) {
   );
 }
 
-function AddAccount({ branches, onCreated }: { branches: BranchOverview[]; onCreated: () => void }) {
+function AddAccount({ branches, owner, onCreated }: { branches: BranchOverview[]; owner: boolean; onCreated: () => void }) {
   const [role, setRole] = useState<Role>("staff");
   const [branch, setBranch] = useState<BranchId>("pos1");
+  // Owner only: a new admin can be a Matthew Sports admin, or another owner who sees every branch.
+  const [adminScope, setAdminScope] = useState<"pos1" | "all">("pos1");
   const [name, setName] = useState("");
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
@@ -654,7 +658,12 @@ function AddAccount({ branches, onCreated }: { branches: BranchOverview[]; onCre
     e.preventDefault();
     setBusy(true);
     setMsg(null);
-    const r = await createAccountAction({ displayName: name, role, branch: role === "staff" ? branch : null, password: pw });
+    const r = await createAccountAction({
+      displayName: name,
+      role,
+      branch: role === "staff" ? branch : adminScope === "all" ? null : "pos1",
+      password: pw,
+    });
     setBusy(false);
     if (r.ok) {
       setMsg({ ok: true, text: `${name.trim()} can now sign in with that passcode.` });
@@ -667,7 +676,7 @@ function AddAccount({ branches, onCreated }: { branches: BranchOverview[]; onCre
   const field = "w-full h-10 px-3.5 rounded-xl bg-[var(--a-tint)]/60 border border-black/10 text-sm font-semibold placeholder:text-black/35 placeholder:font-medium outline-none focus:border-[var(--a)] focus:bg-white transition-colors";
 
   return (
-    <Card title="Add account" subtitle="Staff sign in with just their passcode, and only to the branch you pick." icon={<UserPlus className="w-4 h-4" />}>
+    <Card title="Add account" subtitle="Everyone signs in with just their passcode; it decides where they land." icon={<UserPlus className="w-4 h-4" />}>
       <form onSubmit={submit} className="p-5 sm:p-6 space-y-4">
         <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/[0.04]">
           {(["staff", "admin"] as const).map((r) => (
@@ -697,6 +706,16 @@ function AddAccount({ branches, onCreated }: { branches: BranchOverview[]; onCre
                 </button>
               );
             })}
+          </div>
+        )}
+
+        {role === "admin" && owner && (
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/[0.04] animate-in fade-in duration-200">
+            {(["pos1", "all"] as const).map((sc) => (
+              <button key={sc} type="button" onClick={() => setAdminScope(sc)} className={`h-9 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer ${adminScope === sc ? "bg-white shadow-sm text-black" : "text-black/50"}`}>
+                {sc === "pos1" ? `${branches.find((b) => b.id === "pos1")?.shopName ?? "Branch"} only` : "Owner · all branches"}
+              </button>
+            ))}
           </div>
         )}
 

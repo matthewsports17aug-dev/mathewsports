@@ -1,7 +1,7 @@
 "use server";
 
 import { supabaseAdmin as sb } from "@/lib/supabase";
-import { requireAdmin } from "@/lib/session";
+import { isOwner, requireAdmin, type Session } from "@/lib/session";
 import {
   createAccount,
   deleteAccount,
@@ -115,9 +115,14 @@ async function branchOverview(branch: BranchConfig, prefix: string, invoiceBase:
 }
 
 export async function overviewAction(): Promise<BranchOverview[]> {
-  await requireAdmin();
+  const me = await requireAdmin();
+  // A Matthew Sports admin sees Matthew Sports only; the owner sees both shops.
+  if (!isOwner(me)) return [await branchOverview(POS1, "", "/invoice")];
   return Promise.all([branchOverview(POS1, "", "/invoice"), branchOverview(POS2, "pos2_", "/pos2/invoice")]);
 }
+
+/** Accounts this admin may see and manage: everything for the owner, otherwise their own branch's accounts. */
+const visibleTo = (me: Session, accounts: Account[]) => (isOwner(me) ? accounts : accounts.filter((a) => a.branch === me.branch));
 
 // ── Staff & memberships ───────────────────────────────────────────
 type Result = { ok: true } | { ok: false; error: string };
@@ -125,7 +130,7 @@ const fail = (e: unknown): Result => ({ ok: false, error: e instanceof Error ? e
 
 export async function listAccountsAction(): Promise<{ me: string; accounts: Account[] }> {
   const me = await requireAdmin();
-  return { me: me.id, accounts: await listAccounts() };
+  return { me: me.id, accounts: visibleTo(me, await listAccounts()) };
 }
 
 export async function createAccountAction(input: {
@@ -134,17 +139,17 @@ export async function createAccountAction(input: {
   branch: BranchId | null;
   password: string;
 }): Promise<Result> {
-  await requireAdmin();
+  const me = await requireAdmin();
   const pwError = validatePassword(input.password);
   if (pwError) return { ok: false, error: pwError };
   if (!input.displayName.trim()) return { ok: false, error: "Enter a name." };
-  if (input.role === "staff" && input.branch !== "pos1" && input.branch !== "pos2") {
-    return { ok: false, error: "Choose the branch this staff member works at." };
-  }
-  const branch = input.role === "staff" ? input.branch : null;
-  // Login is by passcode alone, so it must be unique within the branch (or among admins).
-  if (await passcodeInUse(input.role, branch, input.password)) {
-    return { ok: false, error: "Someone else already uses that passcode here. Choose a different one." };
+  // Staff always belong to a branch; an admin with no branch is the owner (both shops).
+  let branch = input.branch === "pos1" || input.branch === "pos2" ? input.branch : null;
+  if (input.role === "staff" && !branch) return { ok: false, error: "Choose the branch this staff member works at." };
+  if (!isOwner(me)) branch = me.branch; // a branch admin can only add accounts to their own branch
+  // Everyone signs in through one passcode box, so passcodes must be unique.
+  if (await passcodeInUse(input.password)) {
+    return { ok: false, error: "Someone else already uses that passcode. Choose a different one." };
   }
   try {
     const id = await freeIdFrom(input.displayName, input.role === "admin" ? "admin" : "staff");
@@ -156,13 +161,13 @@ export async function createAccountAction(input: {
 }
 
 export async function changePasswordAction(id: string, password: string): Promise<Result> {
-  await requireAdmin();
+  const me = await requireAdmin();
   const pwError = validatePassword(password);
   if (pwError) return { ok: false, error: pwError };
-  const acc = (await listAccounts()).find((a) => a.id === normalizeId(id));
+  const acc = visibleTo(me, await listAccounts()).find((a) => a.id === normalizeId(id));
   if (!acc) return { ok: false, error: "Account not found." };
-  if (await passcodeInUse(acc.role, acc.branch, password, acc.id)) {
-    return { ok: false, error: "Someone else already uses that passcode here. Choose a different one." };
+  if (await passcodeInUse(password, acc.id)) {
+    return { ok: false, error: "Someone else already uses that passcode. Choose a different one." };
   }
   try {
     await setPassword(id, password);
@@ -177,10 +182,10 @@ export async function deleteAccountAction(id: string): Promise<Result> {
   const target = normalizeId(id);
   if (target === me.id) return { ok: false, error: "You can't remove the account you're signed in with." };
   const accounts = await listAccounts();
-  const acc = accounts.find((a) => a.id === target);
+  const acc = visibleTo(me, accounts).find((a) => a.id === target);
   if (!acc) return { ok: false, error: "Account not found." };
-  if (acc.role === "admin" && accounts.filter((a) => a.role === "admin").length <= 1) {
-    return { ok: false, error: "Keep at least one admin account." };
+  if (acc.role === "admin" && acc.branch === null && accounts.filter((a) => a.role === "admin" && a.branch === null).length <= 1) {
+    return { ok: false, error: "Keep at least one owner account." };
   }
   try {
     await deleteAccount(target);

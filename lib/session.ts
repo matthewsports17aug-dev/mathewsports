@@ -81,8 +81,11 @@ export async function getSession(): Promise<Session | null> {
   return account;
 }
 
+/** The owner: an admin tied to no branch — sees both shops. A Matthew Sports admin has branch "pos1". */
+export const isOwner = (s: Session | null) => !!s && s.role === "admin" && s.branch === null;
+
 export const canUseBranch = (s: Session | null, branch: BranchId) =>
-  !!s && (s.role === "admin" || s.branch === branch);
+  !!s && (isOwner(s) || s.branch === branch);
 
 /** Staff of this branch, or an admin. */
 export async function requireBranch(branch: BranchId): Promise<Session> {
@@ -94,6 +97,13 @@ export async function requireBranch(branch: BranchId): Promise<Session> {
 export async function requireAdmin(): Promise<Session> {
   const s = await getSession();
   if (s?.role !== "admin") throw new Error("Unauthorized: admin only");
+  return s;
+}
+
+/** An admin who may manage this branch (the owner, or that branch's own admin). */
+export async function requireBranchAdmin(branch: BranchId): Promise<Session> {
+  const s = await requireAdmin();
+  if (!canUseBranch(s, branch)) throw new Error("Unauthorized: admin only");
   return s;
 }
 

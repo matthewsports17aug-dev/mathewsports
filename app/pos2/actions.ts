@@ -2,7 +2,7 @@
 
 // Server actions for Vybe Girl (pos2). Every call is checked against the
 // signed-in account: staff of this branch, or an admin.
-import { requireBranch, requireAdmin, endSession } from "@/lib/session";
+import { requireBranch, requireBranchAdmin, endSession } from "@/lib/session";
 import * as db from "@/lib/db-pos2";
 import type { StoredProduct, StoredOrder } from "@/lib/db-pos2";
 import { revalidatePath } from "next/cache";
@@ -33,17 +33,17 @@ export async function orderExistsAction(id: string) {
 }
 
 export async function createProductAction(input: Omit<StoredProduct, "id">) {
-  await requireAdmin();
+  await requireBranchAdmin("pos2");
   return db.addProduct(input);
 }
 
 export async function updateProductAction(id: string, input: Omit<StoredProduct, "id">) {
-  await requireAdmin();
+  await requireBranchAdmin("pos2");
   return db.updateProduct(id, input);
 }
 
 export async function deleteProductAction(id: string) {
-  await requireAdmin();
+  await requireBranchAdmin("pos2");
   return db.deleteProduct(id);
 }
 
@@ -54,7 +54,7 @@ export async function createOrderAction(order: StoredOrder) {
 }
 
 export async function deleteOrderAction(id: string) {
-  await requireAdmin();
+  await requireBranchAdmin("pos2");
   await db.deleteOrder(id);
   revalidatePath(`/pos2/invoice/${id}`);
 }
@@ -66,7 +66,7 @@ export async function getThemeAction() {
 }
 
 export async function saveThemeAction(themeId: string) {
-  await requireAdmin();
+  await requireBranchAdmin("pos2");
   if (!BRANCH.themes.some((t) => t.id === themeId)) throw new Error("Unknown theme");
   await setThemeId("pos2", themeId);
   revalidatePath("/", "layout");
@@ -102,7 +102,7 @@ export async function cancelAdvanceOrderAction(id: string) {
 }
 
 export async function deleteAdvanceOrderAction(id: string) {
-  await requireAdmin();
+  await requireBranchAdmin("pos2");
   await adv.deleteAdvanceOrder("pos2", id);
 }
 
@@ -112,12 +112,12 @@ export async function getShopProfileAction() {
 }
 
 export async function getShopOverridesAction() {
-  await requireAdmin();
+  await requireBranchAdmin("pos2");
   return shop.getProfileOverrides("pos2");
 }
 
 export async function saveShopProfileAction(overrides: shop.ProfileOverrides) {
-  await requireAdmin();
+  await requireBranchAdmin("pos2");
   await shop.saveProfileOverrides("pos2", overrides);
   revalidatePath("/", "layout");
   return shop.getShopProfile("pos2");

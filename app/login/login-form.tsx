@@ -9,7 +9,6 @@ import {
   Loader2,
   Lock,
   ShieldCheck,
-  Store,
 } from "lucide-react";
 import type { BranchId, ThemeColors } from "@/lib/branches/types";
 import { loginAction } from "./actions";
@@ -24,7 +23,6 @@ export type LoginBranch = {
   colors: ThemeColors;
 };
 
-type Mode = "staff" | "admin";
 type Accent = { accent: string; accentDark: string; onAccent: string };
 
 // On this dark screen the accent must glow. Themes whose primary is near-black
@@ -38,31 +36,15 @@ function accentFor(c: ThemeColors): Accent {
     : { accent: c.primary, accentDark: c.primaryDark, onAccent: c.onPrimary };
 }
 
-// Admin spans both shops: clean white on black.
-const ADMIN_ACCENT: Accent = { accent: "#FFFFFF", accentDark: "#D9D9D9", onAccent: "#0F0F0F" };
-
-export default function LoginForm({
-  branches,
-  initialBranch,
-  initialMode,
-}: {
-  branches: LoginBranch[];
-  initialBranch: BranchId;
-  initialMode: Mode;
-}) {
-  const [mode, setMode] = useState<Mode>(initialMode);
-  const [branchId, setBranchId] = useState<BranchId>(initialBranch);
+export default function LoginForm({ branch }: { branch: LoginBranch }) {
   const [passcode, setPasscode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const branch = branches.find((b) => b.id === branchId) ?? branches[0];
-  const isAdmin = mode === "admin";
-  const a = isAdmin ? ADMIN_ACCENT : accentFor(branch.colors);
-  // Background orbs: the chosen shop's colour, or one orb per shop for admin.
-  const orbA = isAdmin ? accentFor(branches[0].colors).accent : a.accent;
-  const orbB = isAdmin ? accentFor(branches[1]?.colors ?? branches[0].colors).accent : branch.colors.primaryLight;
+  const a = accentFor(branch.colors);
+  const orbA = a.accent;
+  const orbB = branch.colors.primaryLight;
 
   const vars = {
     "--l-accent": a.accent,
@@ -75,11 +57,7 @@ export default function LoginForm({
     setBusy(true);
     setError("");
     try {
-      const res = await loginAction(
-        isAdmin
-          ? { mode: "admin", passcode }
-          : { mode: "staff", branch: branch.id, passcode },
-      );
+      const res = await loginAction({ passcode });
       if (res.ok) {
         window.location.assign(res.redirect);
         return; // keep the spinner while the next page loads
@@ -112,38 +90,22 @@ export default function LoginForm({
       <div className="relative z-10 w-full max-w-6xl flex flex-col lg:flex-row items-center gap-12 lg:gap-20 py-8">
         {/* ── Left: branding ─────────────────────────────────── */}
         <div className="w-full lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left">
-          {isAdmin ? (
-            <div className="flex -space-x-4 mb-8">
-              {branches.map((b, i) => (
-                <div
-                  key={b.id}
-                  className="w-24 h-24 rounded-3xl overflow-hidden border border-white/10 shadow-2xl p-1.5 hover:scale-105 hover:z-10 transition-transform duration-500"
-                  style={{ backgroundColor: b.logoBg, transform: `rotate(${i === 0 ? -6 : 6}deg)` }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={b.logo} alt={`${b.shopName} logo`} className="w-full h-full object-contain" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div
-              key={branch.id}
-              className="w-24 h-24 rounded-3xl overflow-hidden border border-white/10 shadow-2xl mb-8 p-1.5 group hover:scale-105 transition-transform duration-500 animate-in fade-in zoom-in-90"
-              style={{ backgroundColor: branch.logoBg }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={branch.logo}
-                alt={`${branch.shopName} logo`}
-                className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-500"
-              />
-            </div>
-          )}
+          <div
+            className="w-24 h-24 rounded-3xl overflow-hidden border border-white/10 shadow-2xl mb-8 p-1.5 group hover:scale-105 transition-transform duration-500 animate-in fade-in zoom-in-90"
+            style={{ backgroundColor: branch.logoBg }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={branch.logo}
+              alt={`${branch.shopName} logo`}
+              className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-500"
+            />
+          </div>
 
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-full mb-6 backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-[var(--l-accent)] animate-pulse transition-colors duration-500" />
             <span className="text-[10px] font-bold text-white/80 tracking-widest uppercase">
-              {isAdmin ? "Admin · All branches" : `System Online · ${branch.tagline}`}
+              {`System Online · ${branch.tagline}`}
             </span>
           </div>
 
@@ -151,18 +113,8 @@ export default function LoginForm({
             Next-Gen <br /> POS Control.
           </h1>
           <p className="text-white/50 text-base md:text-lg font-medium leading-relaxed max-w-md">
-            {isAdmin ? (
-              <>
-                One control centre for{" "}
-                <span className="text-white/80">{branches.map((b) => b.shopName).join(" and ")}</span> — combined
-                sales, both terminals and staff accounts.
-              </>
-            ) : (
-              <>
-                Seamlessly manage orders, analytics, and digital invoices for{" "}
-                <span className="text-white/80">{branch.shopName}</span> through a unified, hyper-fast portal.
-              </>
-            )}
+            Seamlessly manage orders, analytics, and digital invoices for{" "}
+            <span className="text-white/80">{branch.shopName}</span> through a unified, hyper-fast portal.
           </p>
         </div>
 
@@ -175,80 +127,14 @@ export default function LoginForm({
             <div className="relative z-10">
               <h3 className="text-2xl font-bold text-white mb-2">Welcome Back</h3>
               <p className="text-white/40 text-sm font-medium mb-7">
-                {isAdmin ? "Enter the admin passcode to open the control centre." : "Choose your branch and enter its passcode to access the terminal."}
+                Enter your passcode to continue.
               </p>
 
-              {/* Staff / Admin switch */}
-              <div className="grid grid-cols-2 gap-1 p-1 mb-6 rounded-2xl bg-black/40 border border-white/10">
-                {(["staff", "admin"] as const).map((m) => {
-                  const active = mode === m;
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => {
-                        setMode(m);
-                        setPasscode("");
-                        setError("");
-                      }}
-                      className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-[11px] font-bold uppercase tracking-[0.15em] transition-all duration-300 cursor-pointer ${
-                        active
-                          ? "bg-[var(--l-accent)] text-[var(--l-on-accent)] shadow-lg"
-                          : "text-white/40 hover:text-white/80"
-                      }`}
-                    >
-                      {m === "staff" ? <Store className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
-                      {m === "staff" ? "Staff POS" : "Admin"}
-                    </button>
-                  );
-                })}
-              </div>
-
               <form onSubmit={submit} className="space-y-5">
-                {/* Branch picker */}
-                {!isAdmin && (
-                  <div className="space-y-3 animate-in fade-in slide-in-from-top-1 duration-300">
-                    <label className="block text-[10px] font-bold text-white/60 uppercase tracking-[0.2em] ml-1">Branch</label>
-                    <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-2.5">
-                      {branches.map((b) => {
-                        const active = b.id === branch.id;
-                        const ba = accentFor(b.colors);
-                        return (
-                          <button
-                            key={b.id}
-                            type="button"
-                            onClick={() => {
-                              setBranchId(b.id);
-                              setPasscode("");
-                              setError("");
-                            }}
-                            className={`flex items-center gap-2.5 p-2.5 rounded-2xl border text-left transition-all duration-300 cursor-pointer ${
-                              active ? "bg-white/10 shadow-lg" : "bg-black/30 border-white/10 hover:border-white/25 opacity-60 hover:opacity-100"
-                            }`}
-                            style={active ? { borderColor: ba.accent, boxShadow: `0 0 0 1px ${ba.accent}, 0 10px 30px -12px ${ba.accent}` } : undefined}
-                          >
-                            <span
-                              className="w-10 h-10 rounded-xl p-0.5 overflow-hidden shrink-0 border border-white/10"
-                              style={{ backgroundColor: b.logoBg }}
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={b.logo} alt="" className="w-full h-full object-contain" />
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block text-sm font-bold text-white truncate">{b.shopName}</span>
-                              <span className="block text-[10px] font-semibold text-white/40 truncate">{b.tagline}</span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
                 {/* Passcode */}
                 <div className="space-y-3">
                   <label htmlFor="login-passcode" className="block text-[10px] font-bold text-white/60 uppercase tracking-[0.2em] ml-1">
-                    {isAdmin ? "Admin Passcode" : `${branch.shopName} Passcode`}
+                    Passcode
                   </label>
                   <div className="relative">
                     <div className="absolute left-5 top-1/2 -translate-y-1/2 text-white/30">
@@ -299,7 +185,7 @@ export default function LoginForm({
                     </>
                   ) : (
                     <>
-                      {isAdmin ? "Enter Admin Panel" : `Launch ${branch.shopName}`}
+                      Sign in
                       <ChevronRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
                     </>
                   )}

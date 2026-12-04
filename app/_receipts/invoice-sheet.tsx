@@ -83,9 +83,9 @@ export default function InvoiceSheet({
       <style>{`@media print { @page { ${PAGE[format].page} } body { background: #fff !important; } }`}</style>
       <ReceiptToolbar format={format} />
 
-      <div className={`w-full ${PAGE[format].width} bg-white text-black rounded-2xl print:rounded-none border border-black/10 print:border-0 shadow-xl print:shadow-none ${a5 ? "p-6 text-[11px]" : "p-10 text-sm"}`}>
+      <div className={`w-full ${PAGE[format].width} bg-white text-black rounded-2xl print:rounded-none border border-black/10 print:border-0 shadow-xl print:shadow-none @container ${a5 ? "p-4 sm:p-6 print:p-6 text-[11px]" : "p-5 sm:p-10 print:p-10 text-sm"}`}>
         {/* Header: shop left, bill details right */}
-        <div className="flex items-start justify-between gap-4 pb-5 border-b-2 border-[var(--brand-primary)]">
+        <div className="flex flex-col gap-4 @md:flex-row @md:items-start @md:justify-between pb-5 border-b-2 border-[var(--brand-primary)]">
           <div className="flex items-start gap-3 min-w-0 flex-1">
             <div className={`${a5 ? "h-12 max-w-[110px]" : "h-16 max-w-[150px]"} shrink-0 flex items-center`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -110,7 +110,7 @@ export default function InvoiceSheet({
               </div>
             </div>
           </div>
-          <div className="text-right shrink-0">
+          <div className="w-full border-t border-black/10 pt-3 @md:w-auto @md:border-0 @md:pt-0 @md:text-right @md:shrink-0">
             <p className={`${a5 ? "text-sm" : "text-lg"} font-black uppercase text-[var(--brand-primary-dark)] whitespace-nowrap`}>
               {b.isGst ? "Tax Invoice" : "Invoice"}
             </p>
@@ -138,9 +138,9 @@ export default function InvoiceSheet({
             <tr className="border-b border-black/10 text-[10px] uppercase tracking-wider text-black/50">
               <th className="py-2 text-left w-8">#</th>
               <th className="py-2 text-left">Item description</th>
-              <th className="py-2 text-center">Qty</th>
-              <th className="py-2 text-right">Rate (₹)</th>
-              <th className="py-2 text-right">Amount (₹)</th>
+              <th className="py-2 pl-2 text-center">Qty</th>
+              <th className="py-2 pl-3 text-right whitespace-nowrap">Rate (₹)</th>
+              <th className="py-2 pl-3 text-right whitespace-nowrap">Amount (₹)</th>
             </tr>
           </thead>
           <tbody>
@@ -151,9 +151,9 @@ export default function InvoiceSheet({
                   {i.snapshot_name}
                   {i.snapshot_desc && <span className="block text-[0.85em] font-normal text-black/50">{i.snapshot_desc}</span>}
                 </td>
-                <td className="py-2 text-center">{i.quantity}</td>
-                <td className="py-2 text-right font-mono">{i.snapshot_price.toFixed(2)}</td>
-                <td className="py-2 text-right font-mono font-bold">{(i.snapshot_price * i.quantity).toFixed(2)}</td>
+                <td className="py-2 pl-2 text-center">{i.quantity}</td>
+                <td className="py-2 pl-3 text-right font-mono whitespace-nowrap">{i.snapshot_price.toFixed(2)}</td>
+                <td className="py-2 pl-3 text-right font-mono font-bold whitespace-nowrap">{(i.snapshot_price * i.quantity).toFixed(2)}</td>
               </tr>
             ))}
           </tbody>
@@ -161,7 +161,7 @@ export default function InvoiceSheet({
 
         {/* totals stay on the right at every paper size (A5 is narrower than the old wrap point) */}
         <div className="flex justify-end pt-2">
-          <div className="w-[min(320px,62%)] shrink-0 space-y-1.5">
+          <div className="w-full @md:w-[min(320px,62%)] shrink-0 space-y-1.5">
             {totals.map(([l, r]) => (
               <Row key={l} l={l} r={r} />
             ))}
@@ -183,9 +183,9 @@ export default function InvoiceSheet({
           </div>
         </div>
 
-        <div className="flex justify-between items-end mt-10 pt-4 border-t border-black/10 text-black/50">
+        <div className="flex flex-col gap-6 @md:flex-row @md:justify-between @md:items-end mt-10 pt-4 border-t border-black/10 text-black/50">
           <p>Thank you for your visit! • {shop.shopName}</p>
-          <div className="text-right">
+          <div className="self-end text-right">
             <div className="w-40 border-t border-black/30 mb-1" />
             <p className="font-bold text-black/70">Authorised signatory</p>
             <p>For {shop.shopName}</p>

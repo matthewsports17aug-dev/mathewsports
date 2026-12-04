@@ -115,8 +115,8 @@ export default function AdvanceReceipt({
         </div>
       ) : (
         /* ── A4 / A5 sheet ───────────────────────────── */
-        <div className={`w-full ${PAGE[format].width} bg-white text-black rounded-2xl print:rounded-none border border-black/10 print:border-0 shadow-xl print:shadow-none ${format === "a5" ? "p-6 text-[11px]" : "p-10 text-sm"}`}>
-          <div className="flex items-start justify-between gap-4 pb-5 border-b-2 border-[var(--brand-primary)]">
+        <div className={`w-full ${PAGE[format].width} bg-white text-black rounded-2xl print:rounded-none border border-black/10 print:border-0 shadow-xl print:shadow-none @container ${format === "a5" ? "p-4 sm:p-6 print:p-6 text-[11px]" : "p-5 sm:p-10 print:p-10 text-sm"}`}>
+          <div className="flex flex-col gap-4 @md:flex-row @md:items-start @md:justify-between pb-5 border-b-2 border-[var(--brand-primary)]">
             {/* shop (left) — bill title, number and dates stay on the right */}
             <div className="flex items-start gap-3 min-w-0 flex-1">
               <div className={`${format === "a5" ? "h-12 max-w-[110px]" : "h-16 max-w-[150px]"} shrink-0 flex items-center`}>
@@ -134,7 +134,7 @@ export default function AdvanceReceipt({
                 </div>
               </div>
             </div>
-            <div className="text-right shrink-0">
+            <div className="w-full border-t border-black/10 pt-3 @md:w-auto @md:border-0 @md:pt-0 @md:text-right @md:shrink-0">
               <p className={`${format === "a5" ? "text-sm" : "text-lg"} font-black uppercase text-[var(--brand-primary-dark)] whitespace-nowrap`}>{title}</p>
               <p className="font-mono text-black/60">#{o.id}</p>
               <p className="mt-2 text-black/60">Date: <b className="text-black">{day(o.created_at)}</b></p>
@@ -154,9 +154,9 @@ export default function AdvanceReceipt({
               <tr className="border-b border-black/10 text-[10px] uppercase tracking-wider text-black/50">
                 <th className="py-2 text-left w-8">#</th>
                 <th className="py-2 text-left">Item description</th>
-                <th className="py-2 text-center">Qty</th>
-                <th className="py-2 text-right">Rate (₹)</th>
-                <th className="py-2 text-right">Amount (₹)</th>
+                <th className="py-2 pl-2 text-center">Qty</th>
+                <th className="py-2 pl-3 text-right whitespace-nowrap">Rate (₹)</th>
+                <th className="py-2 pl-3 text-right whitespace-nowrap">Amount (₹)</th>
               </tr>
             </thead>
             <tbody>
@@ -167,16 +167,16 @@ export default function AdvanceReceipt({
                     {i.name}
                     {i.desc && <span className="block text-[0.85em] font-normal text-black/50">{i.desc}</span>}
                   </td>
-                  <td className="py-2 text-center">{i.qty}</td>
-                  <td className="py-2 text-right font-mono">{i.price.toFixed(2)}</td>
-                  <td className="py-2 text-right font-mono font-bold">{(i.price * i.qty).toFixed(2)}</td>
+                  <td className="py-2 pl-2 text-center">{i.qty}</td>
+                  <td className="py-2 pl-3 text-right font-mono whitespace-nowrap">{i.price.toFixed(2)}</td>
+                  <td className="py-2 pl-3 text-right font-mono font-bold whitespace-nowrap">{(i.price * i.qty).toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
           {/* notes on the left, totals on the right at every paper size (A5 used to wrap the totals under the notes) */}
-          <div className="flex justify-between gap-6 pt-2">
+          <div className="flex flex-col gap-6 @md:flex-row @md:justify-between pt-2">
             <div className="min-w-0 flex-1 text-black/60">
               <p className="font-bold text-black/70">Please note:</p>
               {completed ? (
@@ -194,7 +194,7 @@ export default function AdvanceReceipt({
               )}
               {o.notes && <p className="mt-2">Notes: {o.notes}</p>}
             </div>
-            <div className="w-[min(320px,55%)] shrink-0 space-y-1.5">
+            <div className="w-full @md:w-[min(320px,55%)] shrink-0 space-y-1.5">
               {totals.map(([l, r]) => <SRow key={l} l={l} r={r} />)}
               <SRow l="Order total" r={inr(o.total_amount)} bold />
               <div className="border-t border-black/10 my-1" />
@@ -213,9 +213,9 @@ export default function AdvanceReceipt({
             </div>
           </div>
 
-          <div className="flex justify-between items-end mt-10 pt-4 border-t border-black/10 text-black/50">
+          <div className="flex flex-col gap-6 @md:flex-row @md:justify-between @md:items-end mt-10 pt-4 border-t border-black/10 text-black/50">
             <p>Thank you for your visit! • {shop.shopName}</p>
-            <div className="text-right">
+            <div className="self-end text-right">
               <div className="w-40 border-t border-black/30 mb-1" />
               <p className="font-bold text-black/70">Authorised signatory</p>
               <p>For {shop.shopName}</p>

@@ -108,3 +108,51 @@ input[type="number"] {
   }
 }
 
+/* Phones: every table entry stays on one line. The table scrolls sideways instead of wrapping. */
+@media screen and (max-width: 767px) {
+  .row-table th,
+  .row-table tbody td:not([colspan]) {
+    white-space: nowrap;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .row-table td p,
+  .row-table td span.block {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 8px 0 0;
+  }
+  .row-table td span.block {
+    margin-left: 8px;
+  }
+  .row-table td > .flex-col {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  /* Rows of buttons and filters stay on one line and scroll sideways. */
+  .phone-row {
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .phone-row > * {
+    flex: none;
+    white-space: nowrap;
+  }
+  .phone-line {
+    display: flex !important;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .phone-line > * {
+    flex: 0 0 230px;
+  }
+}

@@ -181,7 +181,7 @@ export default function AdvanceOrdersPanel({
           <h2 className="text-[28px] font-black text-[#000000] tracking-tight whitespace-nowrap">Advance Orders</h2>
           <p className="text-xs text-[#000000] font-semibold mt-1 whitespace-nowrap">Manage deposits and collect balances</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+        <div className="phone-row flex flex-wrap items-center gap-3 w-full lg:w-auto">
           <div className="flex flex-wrap items-center bg-[#FFFFFF] border border-black/10 rounded-xl p-1 gap-1 max-w-full">
             <span className="text-[9px] font-bold text-[#000000] uppercase tracking-wider px-2">Period:</span>
             {(["all", "today", "week", "month", "year"] as const).map((p) => (
@@ -237,7 +237,7 @@ export default function AdvanceOrdersPanel({
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+      <div className="phone-line grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <Stat label="Outstanding balance" value={inr(stats.outstanding)} icon={<IndianRupee className="w-5 h-5 text-[#DC2626]" />} tone="bg-[#FEE2E2]" />
         <Stat label="Ready for collection" value={String(stats.ready)} icon={<Package className="w-5 h-5 text-[#2563EB]" />} tone="bg-[#DBEAFE]" />
         <Stat label="Completed deposits" value={String(stats.completed)} icon={<CheckCircle2 className="w-5 h-5 text-[#16A34A]" />} tone="bg-[#DCFCE7]" />
@@ -245,7 +245,7 @@ export default function AdvanceOrdersPanel({
 
       {/* Search and Filters Bar — same as Order History */}
       <div className="bg-white border-2 border-black/10 rounded-xl p-4 mb-6 shadow-sm">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 w-full">
+        <div className="phone-line grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 w-full">
           <div>
             <label className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider mb-1">Search Deposit ID</label>
             <div className="relative">
@@ -278,7 +278,7 @@ export default function AdvanceOrdersPanel({
 
       {/* Table */}
       <div className="bg-[#FFFFFF] border-2 border-black/10 rounded-xl shadow-sm overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className="row-table w-full text-left border-collapse">
           <thead>
             <tr className="bg-[#FFFFFF] border-b border-black/10">
               {["Deposit ID", "Date & Time", "Customer Name", "Mobile Number", "Total Due", "Delivery"].map((h) => (
@@ -334,7 +334,8 @@ export default function AdvanceOrdersPanel({
                       />
                     </td>
                     <td className="px-3 py-4">
-                      <div className="flex items-center justify-end gap-2 mb-1.5">
+                      <div className="max-md:flex max-md:items-center max-md:justify-end max-md:gap-1.5">
+                      <div className="flex items-center justify-end gap-2 md:mb-1.5">
                         {o.finalized_order_id && (
                           <a href={`${branch.invoiceBase}/${o.finalized_order_id}`} target="_blank" rel="noreferrer" className="text-[9px] font-semibold text-black/50 hover:underline whitespace-nowrap">
                             {o.finalized_order_id}
@@ -394,6 +395,7 @@ export default function AdvanceOrdersPanel({
                             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                           </IconBtn>
                         )}
+                      </div>
                       </div>
                     </td>
                   </tr>

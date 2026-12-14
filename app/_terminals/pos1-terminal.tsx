@@ -574,6 +574,38 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
     setItems(items.filter((item) => item.id !== id));
   };
 
+  // Catalog popover: several products can be ticked, then added to the bill in one go.
+  const [catalogPicks, setCatalogPicks] = useState<string[]>([]);
+  const toggleCatalogPick = (id: string) =>
+    setCatalogPicks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  // One bill line per ticked product. Empty rows are filled first (starting with the one the
+  // catalog was opened from), and a product already on the bill just gets one more quantity.
+  const addCatalogPicks = (rowId: string) => {
+    const picked = catalogPicks
+      .map((id) => catalog.find((c) => c.id === id))
+      .filter((c): c is CatalogItem => !!c);
+    setItems((prev) => {
+      let next = [...prev];
+      const isEmpty = (i: OrderItem) => !i.name.trim() && !Number(i.price);
+      for (const c of picked) {
+        const existing = next.findIndex((i) => i.name === c.name && Number(i.price) === Number(c.price ?? 0));
+        if (existing >= 0) {
+          next = next.map((i, idx) => (idx === existing ? { ...i, qty: (Number(i.qty) || 0) + 1 } : i));
+          continue;
+        }
+        const line = { name: c.name, desc: c.desc || "", price: c.price ?? 0, qty: 1 };
+        const own = next.findIndex((i) => i.id === rowId && isEmpty(i));
+        const slot = own >= 0 ? own : next.findIndex(isEmpty);
+        if (slot >= 0) next = next.map((i, idx) => (idx === slot ? { ...i, ...line } : i));
+        else next.push({ id: Math.random().toString(), ...line });
+      }
+      return next;
+    });
+    setCatalogPicks([]);
+    setActiveCatalogRowId(null);
+  };
+
   const updateItem = (id: string, field: keyof OrderItem, value: any) => {
     setItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
@@ -1881,6 +1913,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                                     : item.id,
                                 );
                                 setCatalogSearch("");
+                                setCatalogPicks([]);
                               }}
                               className="flex items-center justify-center gap-1.5 border border-[var(--brand-primary)]/30 bg-[var(--brand-primary)]/5 text-[var(--brand-primary)] hover:bg-[var(--brand-primary)]/10 px-3 py-2 rounded-lg text-[10px] font-bold transition-colors uppercase tracking-wider shrink-0 cursor-pointer w-full sm:w-auto"
                             >
@@ -1937,23 +1970,17 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                                           className="w-full flex items-center border-b border-transparent last:border-0 hover:bg-[#FFFFFF] transition-colors"
                                         >
                                           <button
-                                            className="flex-1 text-left px-4 py-2.5 flex flex-col cursor-pointer"
-                                            onClick={() => {
-                                              updateItem(
-                                                item.id,
-                                                "name",
-                                                catItem.name,
-                                              );
-                                              if (catItem.price !== undefined) {
-                                                updateItem(
-                                                  item.id,
-                                                  "price",
-                                                  catItem.price,
-                                                );
-                                              }
-                                              setActiveCatalogRowId(null);
-                                            }}
+                                            type="button"
+                                            role="checkbox"
+                                            aria-checked={catalogPicks.includes(catItem.id)}
+                                            className={`relative flex-1 text-left pl-12 pr-4 py-2.5 flex flex-col cursor-pointer ${catalogPicks.includes(catItem.id) ? "bg-[var(--brand-primary)]/10" : ""}`}
+                                            onClick={() => toggleCatalogPick(catItem.id)}
                                           >
+                                            <span
+                                              className={`absolute left-4 top-1/2 -translate-y-1/2 flex h-4 w-4 items-center justify-center rounded border text-[11px] font-black leading-none ${catalogPicks.includes(catItem.id) ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-on-primary)]" : "border-black/30 bg-white text-transparent"}`}
+                                            >
+                                              ✓
+                                            </span>
                                             <span className="text-xs font-bold text-[#000000]">
                                               {catItem.name}
                                             </span>
@@ -2040,6 +2067,27 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                                       </div>
                                     </div>
                                   )}
+                                </div>
+                                <div className="flex items-center gap-2 border-t border-black/10 bg-white p-2">
+                                  {catalogPicks.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setCatalogPicks([])}
+                                      className="px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider text-black/60 hover:text-black cursor-pointer"
+                                    >
+                                      Clear
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    disabled={catalogPicks.length === 0}
+                                    onClick={() => addCatalogPicks(item.id)}
+                                    className="flex-1 rounded-md bg-[var(--brand-primary)] py-2 text-[10px] font-black uppercase tracking-wider text-[var(--brand-on-primary)] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-white cursor-pointer"
+                                  >
+                                    {catalogPicks.length === 0
+                                      ? "Tick products to add"
+                                      : `Add ${catalogPicks.length} product${catalogPicks.length === 1 ? "" : "s"}`}
+                                  </button>
                                 </div>
                               </div>
                             )}
@@ -2498,7 +2546,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
               </div>
 
               {orders.length > 0 && (
-                <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                <div className="phone-row flex flex-wrap items-center gap-3 w-full lg:w-auto">
                   <div className="flex flex-wrap items-center bg-[#FFFFFF] border border-black/10 rounded-xl p-1 gap-1 max-w-full">
                     <span className="text-[9px] font-bold text-[#000000] uppercase tracking-wider px-2">
                       Period:
@@ -2589,7 +2637,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
               <>
                 {/* Search and Filters Bar */}
                 <div className="bg-white border-2 border-black/10 rounded-xl p-4 mb-6 shadow-sm flex flex-wrap gap-4 items-center justify-between">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 w-full">
+                  <div className="phone-line grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 w-full">
                     <div>
                       <label className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider mb-1">
                         Search Order ID
@@ -2661,7 +2709,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
 
                   return (
                     <div className="bg-[#FFFFFF] border-2 border-black/10 rounded-xl shadow-sm overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
+                      <table className="row-table w-full text-left border-collapse">
                         <thead>
                           <tr className="bg-[#FFFFFF] border-b border-black/10">
                             <th className="p-4 text-[10px] font-bold text-[#000000] uppercase tracking-widest">
@@ -2734,7 +2782,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                               </td>
                               <td className="p-4 text-right">
                                 <div className="flex flex-row items-center justify-end gap-1.5">
-                                  <span className="px-3 py-1 rounded bg-[#10B981]/10 text-[#10B981] text-[10px] font-bold uppercase tracking-wider hidden lg:inline-block mr-1">
+                                  <span className="px-3 py-1 rounded bg-[#10B981]/10 text-[#10B981] text-[10px] font-bold uppercase tracking-wider inline-block mr-1">
                                     {order.status}
                                   </span>
                                   <button

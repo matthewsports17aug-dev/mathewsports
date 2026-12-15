@@ -109,7 +109,7 @@ export default function CreateAdvanceModal({
             { label: "Deposit Paid", value: inr(saved.deposit_amount), sub: dep?.mode === "SPLIT" ? parts : undefined },
           ]}
           highlight={{ label: "Balance Due", value: inr(balanceDue(saved)) }}
-          note={saved.delivery_date ? `Delivery on ${fmtDate(saved.delivery_date)}. Not counted as revenue until the balance is paid.` : "Not counted as revenue until the balance is paid."}
+          note={saved.delivery_date ? `Due on ${fmtDate(saved.delivery_date)}. Not counted as revenue until the balance is paid.` : "Not counted as revenue until the balance is paid."}
           onPrint={() => setPrinting(true)}
           onView={() => setPreviewing(true)}
           onWhatsApp={(phone) =>
@@ -184,7 +184,7 @@ export default function CreateAdvanceModal({
               <PaymentPicker value={pay} onChange={setPay} amount={amount} label="Deposit payment mode" />
 
               <label className="block">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-black/70 mb-1.5">Expected delivery date</span>
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-black/70 mb-1.5">Due date</span>
                 <input type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className="w-full h-11 px-3 rounded-xl border border-black/10 text-sm font-bold outline-none focus:border-[var(--brand-primary)]" />
               </label>
 

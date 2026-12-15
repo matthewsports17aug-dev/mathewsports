@@ -91,7 +91,7 @@ export default function AdvanceReceipt({
           <p className="text-center font-bold uppercase">{title}</p>
           <p className="text-center">#{o.id}</p>
           <p>Date: {day(o.created_at)}</p>
-          {o.delivery_date && <p>Delivery: {day(o.delivery_date)}</p>}
+          {o.delivery_date && <p>Due Date: {day(o.delivery_date)}</p>}
           <p>Status: {o.status}</p>
           <p>Customer: {o.customer_name}{o.customer_phone ? ` (${o.customer_phone})` : ""}</p>
           <Dash />
@@ -139,7 +139,7 @@ export default function AdvanceReceipt({
               <p className="font-mono text-black/60">#{o.id}</p>
               <p className="mt-2 text-black/60">Date: <b className="text-black">{day(o.created_at)}</b></p>
               <p className="text-black/60">Status: <b className="text-black">{o.status}</b></p>
-              {o.delivery_date && <p className="text-black/60">Delivery: <b className="text-black">{day(o.delivery_date)}</b></p>}
+              {o.delivery_date && <p className="text-black/60">Due Date: <b className="text-black">{day(o.delivery_date)}</b></p>}
             </div>
           </div>
 

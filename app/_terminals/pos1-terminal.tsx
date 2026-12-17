@@ -400,6 +400,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [categoriesReady, setCategoriesReady] = useState(true);
   const [newCatCategoryId, setNewCatCategoryId] = useState("");
+  const [newCategoryDraft, setNewCategoryDraft] = useState("");
   // Catalog popover: show one category at a time ("" = all).
   const [catalogCategory, setCatalogCategory] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -717,6 +718,27 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
     setCatalog(productsData.map((p) => ({ id: p.id, name: p.name, desc: p.description, price: p.default_price || undefined, categoryId: p.category_id })));
     setCategories(categoryData.categories);
     setCategoriesReady(categoryData.ready);
+  };
+
+  // Product form: create a category on the spot (or pick it, if the name already exists).
+  const addCategoryFromForm = async () => {
+    const name = newCategoryDraft.trim();
+    if (!name) return;
+    const byName = (list: ProductCategory[]) => list.find((c) => c.name.toLowerCase() === name.toLowerCase());
+    try {
+      let found = byName(categories);
+      if (!found) {
+        await createCategoryAction(name);
+        const data = await listCategoriesAction();
+        setCategories(data.categories);
+        found = byName(data.categories);
+      }
+      if (found) setNewCatCategoryId(found.id);
+      setNewCategoryDraft("");
+    } catch (err) {
+      console.error("Error adding category:", err);
+      alert("Could not add the category. Please try again.");
+    }
   };
 
   const openProductForm = (item: CatalogItem | null, categoryId: string | null = null) => {
@@ -1611,19 +1633,37 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                   onChange={(e) => setNewCatDesc(e.target.value)}
                 />
               </div>
-              {categories.length > 0 && (
-                <div>
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-[0.15em] mb-2">
-                    Category
-                  </label>
-                  <select className="minimal-input text-sm cursor-pointer" value={newCatCategoryId} onChange={(e) => setNewCatCategoryId(e.target.value)}>
-                    <option value="">Select a category</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              <div>
+                <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-[0.15em] mb-2">
+                  Category
+                </label>
+                <select className="minimal-input text-sm cursor-pointer" value={newCatCategoryId} onChange={(e) => setNewCatCategoryId(e.target.value)}>
+                  <option value="">{categories.length ? "Select a category" : "No categories yet"}</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+                {role === "admin" && (
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Or type a new category"
+                      className="minimal-input text-sm flex-1 min-w-0"
+                      value={newCategoryDraft}
+                      onChange={(e) => setNewCategoryDraft(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && addCategoryFromForm()}
+                    />
+                    <button
+                      type="button"
+                      onClick={addCategoryFromForm}
+                      disabled={!newCategoryDraft.trim()}
+                      className="shrink-0 px-4 rounded-lg bg-[var(--brand-primary-dark)] text-[var(--brand-on-primary)] text-[10px] font-bold uppercase tracking-[0.15em] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Add
+                    </button>
+                  </div>
+                )}
+              </div>
               <div>
                 <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-[0.15em] mb-2">
                   Default Price (Optional)

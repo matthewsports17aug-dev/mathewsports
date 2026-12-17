@@ -721,6 +721,17 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
     setCategoriesReady(categoryData.ready);
   };
 
+  // Filing products shows at once and saves behind the screen; if the save fails, say so
+  // and put the list back to what the database has.
+  const assignInBackground = (ids: string[], categoryId: string | null) => {
+    setCatalog((prev) => prev.map((c) => (ids.includes(c.id) ? { ...c, categoryId } : c)));
+    assignCategoryAction(ids, categoryId).catch(async (err) => {
+      console.error(err);
+      await reloadInventory();
+      alert("The category change could not be saved. Please try again.");
+    });
+  };
+
   const categoryRank = (id?: string | null) => {
     const n = categories.findIndex((c) => c.id === id);
     return n === -1 ? categories.length : n;
@@ -1601,7 +1612,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
           onCreate={async (name) => { await createCategoryAction(name); await reloadInventory(); }}
           onRename={async (id, name) => { await renameCategoryAction(id, name); await reloadInventory(); }}
           onDelete={async (id) => { await deleteCategoryAction(id); await reloadInventory(); }}
-          onAssign={async (ids, categoryId) => { await assignCategoryAction(ids, categoryId); await reloadInventory(); }}
+          onAssign={async (ids, categoryId) => assignInBackground(ids, categoryId)}
           onAddProduct={(categoryId) => openProductForm(null, categoryId)}
           onEditProduct={(id) => openProductForm(catalog.find((c) => c.id === id) ?? null)}
           onClose={() => setShowCategoryManager(false)}

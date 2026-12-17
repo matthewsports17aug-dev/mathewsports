@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, Fragment } from "react";
 import {
   User,
   Receipt,
@@ -718,6 +718,11 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
     setCatalog(productsData.map((p) => ({ id: p.id, name: p.name, desc: p.description, price: p.default_price || undefined, categoryId: p.category_id })));
     setCategories(categoryData.categories);
     setCategoriesReady(categoryData.ready);
+  };
+
+  const categoryRank = (id?: string | null) => {
+    const n = categories.findIndex((c) => c.id === id);
+    return n === -1 ? categories.length : n;
   };
 
   // Product form: create a category on the spot (or pick it, if the name already exists).
@@ -2066,7 +2071,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                                     ))}
                                   </select>
                                 )}
-                                <div className="max-h-48 overflow-y-auto">
+                                <div className="max-h-72 overflow-y-auto">
                                   {catalog.filter((c) => !catalogCategory || c.categoryId === catalogCategory).filter((c) =>
                                     c.name
                                       .toLowerCase()
@@ -2081,9 +2086,16 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                                             catalogSearch.toLowerCase(),
                                           ),
                                       )
-                                      .map((catItem) => (
+                                      // Listed category by category (in the order they were created), others last.
+                                      .sort((x, y) => categoryRank(x.categoryId) - categoryRank(y.categoryId))
+                                      .map((catItem, idx, list) => (
+                                        <Fragment key={catItem.id}>
+                                        {categories.length > 0 && (idx === 0 || categoryRank(list[idx - 1].categoryId) !== categoryRank(catItem.categoryId)) && (
+                                          <div className="sticky top-0 z-10 border-y border-black/10 bg-[#F4F4F2] px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-[var(--brand-primary-dark)]">
+                                            {categories.find((c) => c.id === catItem.categoryId)?.name ?? "Other items"}
+                                          </div>
+                                        )}
                                         <div
-                                          key={catItem.id}
                                           className="w-full flex items-center border-b border-transparent last:border-0 hover:bg-[#FFFFFF] transition-colors"
                                         >
                                           <button
@@ -2146,6 +2158,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                                             </button>
                                           </div>
                                         </div>
+                                        </Fragment>
                                       ))
                                   ) : (
                                     <div className="px-4 py-4 text-center">

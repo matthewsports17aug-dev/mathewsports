@@ -68,7 +68,7 @@ import {
   deleteCategoryAction,
   assignCategoryAction,
 } from "@/app/pos1/actions";
-import InventoryPanel from "@/app/_terminals/inventory-panel";
+import CategoryManager from "@/app/_terminals/category-manager";
 import type { ProductCategory } from "@/lib/db";
 import PaymentPicker, { initialPayState, payStateError, splitParts, splitTotal, type PayState } from "@/app/_terminals/advance/payment-picker";
 import AdvanceOrdersPanel from "@/app/_terminals/advance/advance-orders-panel";
@@ -96,7 +96,7 @@ const ADVANCE_ACTIONS: AdvanceActions = {
 import { useBranchTheme } from "@/app/components/branch-theme";
 import SettingsModal, { type SettingsActions } from "@/app/_terminals/settings/settings-modal";
 import type { ShopProfile } from "@/lib/shop";
-import { Palette, Clock as ClockIcon, Wallet, Check as CheckIcon, Eye as EyeIcon, Percent as PercentIcon, CalendarDays as CalendarIcon, Search as SearchIcon, Boxes as BoxesIcon } from "lucide-react";
+import { Palette, Clock as ClockIcon, Wallet, Check as CheckIcon, Eye as EyeIcon, Percent as PercentIcon, CalendarDays as CalendarIcon, Search as SearchIcon, Tag as TagIcon } from "lucide-react";
 import OrderDetailsModal from "@/app/_terminals/order-details-modal";
 import BillGeneratedModal from "@/app/_terminals/bill-generated-modal";
 import { PrintSettingsModal } from "@/app/_terminals/advance/shared";
@@ -366,7 +366,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
 
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
   const [activeTab, setActiveTab] = useState<
-    "billing" | "advance" | "orders" | "analytics" | "inventory"
+    "billing" | "advance" | "orders" | "analytics"
   >("billing");
   const [isOnline, setIsOnline] = useState(false);
   const [customerName, setCustomerName] = useState("");
@@ -401,6 +401,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
   const [categoriesReady, setCategoriesReady] = useState(true);
   const [newCatCategoryId, setNewCatCategoryId] = useState("");
   const [newCategoryDraft, setNewCategoryDraft] = useState("");
+  const [showCategoryManager, setShowCategoryManager] = useState(false);
   // Catalog popover: show one category at a time ("" = all).
   const [catalogCategory, setCatalogCategory] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -434,7 +435,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
     window.location.replace("/login?branch=pos1");
   };
 
-  const selectTab = (tab: "billing" | "advance" | "orders" | "analytics" | "inventory") => {
+  const selectTab = (tab: "billing" | "advance" | "orders" | "analytics") => {
     setActiveTab(tab);
     // On mobile/tablet the sidebar is an overlay — close it after navigating.
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
@@ -1592,6 +1593,20 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
   return (
     <div className="min-h-screen bg-[var(--brand-bg)] text-[#000000] flex flex-row font-sans overflow-hidden">
       {/* Catalog Modal */}
+      {showCategoryManager && role === "admin" && (
+        <CategoryManager
+          ready={categoriesReady}
+          categories={categories}
+          products={catalog}
+          onCreate={async (name) => { await createCategoryAction(name); await reloadInventory(); }}
+          onRename={async (id, name) => { await renameCategoryAction(id, name); await reloadInventory(); }}
+          onDelete={async (id) => { await deleteCategoryAction(id); await reloadInventory(); }}
+          onAssign={async (ids, categoryId) => { await assignCategoryAction(ids, categoryId); await reloadInventory(); }}
+          onAddProduct={(categoryId) => openProductForm(null, categoryId)}
+          onEditProduct={(id) => openProductForm(catalog.find((c) => c.id === id) ?? null)}
+          onClose={() => setShowCategoryManager(false)}
+        />
+      )}
       {showCatalogModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
           <div className="bg-[#FFFFFF] rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.4)] w-full max-w-md overflow-hidden transform scale-100 animate-in zoom-in-95 duration-200">
@@ -1778,17 +1793,6 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
               </button>
               {role === 'admin' && (
                 <>
-                  <button
-                    onClick={() => selectTab("inventory")}
-                    className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all cursor-pointer ${
-                      activeTab === "inventory"
-                        ? "bg-[#FFFFFF] text-[var(--brand-primary)] shadow-lg scale-102"
-                        : "text-white font-bold hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    <BoxesIcon className="w-5 h-5" />
-                    Inventory
-                  </button>
                   <button
                     onClick={() => selectTab("analytics")}
                     className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all cursor-pointer ${
@@ -1980,6 +1984,15 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                         <PackagePlus className="w-3.5 h-3.5 text-[var(--brand-primary)]" />{" "}
                         Add To Catalog
                       </button>
+                      {role === "admin" && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCategoryManager(true)}
+                          className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] border border-black/10 px-4 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <TagIcon className="w-3.5 h-3.5 text-[var(--brand-primary)]" /> Categories
+                        </button>
+                      )}
                       <button
                         onClick={addItem}
                         className="text-[10px] font-bold text-[var(--brand-primary)] bg-[var(--brand-primary)]/5 hover:bg-[var(--brand-primary)]/10 border border-[var(--brand-primary)]/20 px-4 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
@@ -2976,24 +2989,6 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
               </>
             )}
           </div>
-        )}
-
-        {role === "admin" && activeTab === "inventory" && (
-          <InventoryPanel
-            ready={categoriesReady}
-            categories={categories}
-            products={catalog}
-            onCreate={async (name) => { await createCategoryAction(name); await reloadInventory(); }}
-            onRename={async (id, name) => { await renameCategoryAction(id, name); await reloadInventory(); }}
-            onDelete={async (id) => { await deleteCategoryAction(id); await reloadInventory(); }}
-            onAssign={async (ids, categoryId) => { await assignCategoryAction(ids, categoryId); await reloadInventory(); }}
-            onAddProduct={(categoryId) => openProductForm(null, categoryId)}
-            onEditProduct={(id) => openProductForm(catalog.find((c) => c.id === id) ?? null)}
-            onDeleteProduct={(id) => {
-              const item = catalog.find((c) => c.id === id);
-              if (item && window.confirm(`Delete "${item.name}"? Invoices that already use it are not affected.`)) deleteFromCatalog(id);
-            }}
-          />
         )}
 
         {role === "admin" && activeTab === "analytics" && (

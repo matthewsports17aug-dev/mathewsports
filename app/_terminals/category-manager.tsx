@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Edit2, Plus, Search, Tag, Trash2, X } from "lucide-react";
+import { Check, Edit2, Plus, Tag, Trash2, X } from "lucide-react";
 import type { ProductCategory } from "@/lib/db";
 
-export type InventoryProduct = { id: string; name: string; desc?: string; price?: number; categoryId?: string | null };
+export type CatalogProduct = { id: string; name: string; desc?: string; price?: number; categoryId?: string | null };
 
 interface Props {
   /** false until the database has the category tables (migration 0009). */
   ready: boolean;
   categories: ProductCategory[];
-  products: InventoryProduct[];
+  products: CatalogProduct[];
   onCreate: (name: string) => Promise<void>;
   onRename: (id: string, name: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
@@ -18,7 +18,7 @@ interface Props {
   onAssign: (productIds: string[], categoryId: string | null) => Promise<void>;
   onAddProduct: (categoryId: string | null) => void;
   onEditProduct: (productId: string) => void;
-  onDeleteProduct: (productId: string) => void;
+  onClose: () => void;
 }
 
 const input = "w-full bg-white border border-black/10 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:border-[var(--brand-primary)]";
@@ -27,11 +27,9 @@ const plainBtn = "inline-flex items-center justify-center gap-1.5 rounded-xl bor
 const card = "bg-white border border-black/10 rounded-2xl shadow-sm overflow-hidden";
 const price = (n?: number) => (n ? `₹${n.toLocaleString("en-IN")}` : "No price");
 
-export default function InventoryPanel(props: Props) {
-  const { ready, categories, products, onCreate, onRename, onDelete, onAssign, onAddProduct, onEditProduct, onDeleteProduct } = props;
-  const [view, setView] = useState<"products" | "categories">("products");
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("ALL");
+/** Billing → Categories popup: create categories and file catalog products under them. */
+export default function CategoryManager(props: Props) {
+  const { ready, categories, products, onCreate, onRename, onDelete, onAssign, onAddProduct, onEditProduct, onClose } = props;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -42,10 +40,7 @@ export default function InventoryPanel(props: Props) {
 
   const selected = categories.find((c) => c.id === selectedId) ?? categories[0] ?? null;
   const nameOf = (id?: string | null) => categories.find((c) => c.id === id)?.name ?? "No category";
-  const matches = (p: InventoryProduct, q: string) => p.name.toLowerCase().includes(q.trim().toLowerCase());
-  const listed = products.filter(
-    (p) => matches(p, query) && (filter === "ALL" || (filter === "NONE" ? !categories.some((c) => c.id === p.categoryId) : p.categoryId === filter)),
-  );
+  const matches = (p: CatalogProduct, q: string) => p.name.toLowerCase().includes(q.trim().toLowerCase());
   const inside = selected ? products.filter((p) => p.categoryId === selected.id) : [];
   const outside = selected ? products.filter((p) => p.categoryId !== selected.id && matches(p, pickQuery)) : [];
 
@@ -68,13 +63,12 @@ export default function InventoryPanel(props: Props) {
     setPickQuery("");
   };
 
-  const productRow = (p: InventoryProduct, showCategory: boolean, actions: React.ReactNode) => (
+  const productRow = (p: CatalogProduct, actions: React.ReactNode) => (
     <li key={p.id} className="flex items-center gap-3 px-4 py-3">
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold break-words">{p.name}</p>
         <p className="text-[11px] font-semibold text-black/50 break-words">
           {price(p.price)}
-          {showCategory && ` · ${nameOf(p.categoryId)}`}
           {p.desc && ` · ${p.desc}`}
         </p>
       </div>
@@ -86,64 +80,21 @@ export default function InventoryPanel(props: Props) {
   );
 
   return (
-    <div className="max-w-[1200px] mx-auto w-full pb-8 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[28px] font-black tracking-tight leading-tight">Inventory</h2>
-          <p className="text-xs font-semibold text-black/60">Products and categories in one place.</p>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm">
+      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-[#F6F5F1] shadow-[0_20px_60px_rgba(0,0,0,0.4)]">
+        <div className="flex items-center justify-between gap-3 border-b border-black/10 bg-white px-5 py-3">
+          <h2 className="text-lg font-black tracking-tight">Categories</h2>
+          <button type="button" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-lg bg-black text-white cursor-pointer" aria-label="Close">
+            <X className="w-4 h-4" />
+          </button>
         </div>
-        <div className="flex gap-1 rounded-2xl border border-black/10 bg-white p-1.5">
-          {(["products", "categories"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => setView(v)}
-              className={`rounded-xl px-4 py-2 text-[11px] font-black uppercase tracking-wider cursor-pointer ${view === v ? "bg-[var(--brand-primary)] text-[var(--brand-on-primary)]" : "hover:bg-black/5"}`}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-      </div>
-
+        <div className="space-y-4 overflow-y-auto p-4">
       {!ready && (
         <p className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-800">
           Categories are not switched on yet: the database update 0009_product_categories.sql still needs to be run.
         </p>
       )}
 
-      {view === "products" ? (
-        <div className={card}>
-          <div className="flex flex-wrap gap-2 p-4 border-b border-black/10">
-            <div className="relative flex-1 min-w-[180px]">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products..." className={`${input} pl-9`} />
-            </div>
-            <select value={filter} onChange={(e) => setFilter(e.target.value)} className={`${input} !w-auto cursor-pointer`} aria-label="Category">
-              <option value="ALL">All categories</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-              <option value="NONE">No category</option>
-            </select>
-            <button type="button" onClick={() => onAddProduct(categories.some((c) => c.id === filter) ? filter : null)} className={solidBtn}>
-              <Plus className="w-4 h-4" /> Add product
-            </button>
-          </div>
-          <ul className="divide-y divide-black/5">
-            {listed.map((p) =>
-              productRow(
-                p,
-                true,
-                <button type="button" onClick={() => onDeleteProduct(p.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer" aria-label={`Delete ${p.name}`} title="Delete product">
-                  <Trash2 className="w-4 h-4" />
-                </button>,
-              ),
-            )}
-            {listed.length === 0 && <li className="px-4 py-10 text-center text-xs font-semibold text-black/50">No products found.</li>}
-          </ul>
-        </div>
-      ) : (
         <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
           <div className={`${card} self-start`}>
             <form
@@ -244,7 +195,7 @@ export default function InventoryPanel(props: Props) {
 
                 {picking && (
                   <div className="border-b border-black/10 bg-black/[0.02] p-4 space-y-3">
-                    <input value={pickQuery} onChange={(e) => setPickQuery(e.target.value)} placeholder="Search inventory products..." className={input} />
+                    <input value={pickQuery} onChange={(e) => setPickQuery(e.target.value)} placeholder="Search products..." className={input} />
                     <ul className="max-h-64 overflow-y-auto rounded-xl border border-black/10 bg-white divide-y divide-black/5">
                       {outside.map((p) => (
                         <li key={p.id}>
@@ -277,7 +228,6 @@ export default function InventoryPanel(props: Props) {
                   {inside.map((p) =>
                     productRow(
                       p,
-                      false,
                       <button type="button" disabled={busy} onClick={() => run(() => onAssign([p.id], null))} className="p-1.5 rounded-lg text-black/45 hover:text-red-600 hover:bg-red-50 cursor-pointer" aria-label={`Remove ${p.name} from ${selected.name}`} title="Remove from this category">
                         <X className="w-4 h-4" />
                       </button>,
@@ -289,7 +239,8 @@ export default function InventoryPanel(props: Props) {
             )}
           </div>
         </div>
-      )}
+        </div>
+      </div>
     </div>
   );
 }

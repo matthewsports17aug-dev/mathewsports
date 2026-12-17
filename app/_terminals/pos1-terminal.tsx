@@ -1958,15 +1958,15 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
 
                 {/* Order Items Ledger */}
                 <div className="flex-1 bg-white border border-black/10 rounded-xl shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] transition-all duration-300 flex flex-col overflow-visible">
-                  <div className="flex-shrink-0 flex flex-col sm:flex-row justify-between items-start sm:items-center px-4 sm:px-6 pt-4 sm:pt-6 pb-2 border-b border-transparent gap-4">
-                    <h2 className="text-base font-black flex items-center gap-3 text-[#000000] tracking-tight">
+                  <div className="flex-shrink-0 flex flex-wrap justify-between items-center px-4 sm:px-6 pt-4 sm:pt-6 pb-2 border-b border-transparent gap-3">
+                    <h2 className="text-base font-black flex items-center gap-2 whitespace-nowrap text-[#000000] tracking-tight">
                       <Receipt className="w-4 h-4 text-[var(--brand-primary)]" />
                       Order Items
                     </h2>
-                    <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-start sm:justify-end">
+                    <div className="flex flex-nowrap gap-1.5 max-w-full overflow-x-auto">
                       <button
                         onClick={clearOrder}
-                        className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] hover:bg-[#FFFFFF] border border-black/10 px-4 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] hover:bg-[#FFFFFF] border border-black/10 shrink-0 whitespace-nowrap px-3 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Clear Order
                       </button>
@@ -1979,7 +1979,7 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                           setNewCatCategoryId("");
                           setShowCatalogModal(true);
                         }}
-                        className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] hover:bg-[#FFFFFF] border border-black/10 px-4 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] hover:bg-[#FFFFFF] border border-black/10 shrink-0 whitespace-nowrap px-3 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <PackagePlus className="w-3.5 h-3.5 text-[var(--brand-primary)]" />{" "}
                         Add To Catalog
@@ -1988,14 +1988,14 @@ export default function POSBilling({ role, userName, shop: initialShop }: Termin
                         <button
                           type="button"
                           onClick={() => setShowCategoryManager(true)}
-                          className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] border border-black/10 px-4 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] border border-black/10 shrink-0 whitespace-nowrap px-3 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <TagIcon className="w-3.5 h-3.5 text-[var(--brand-primary)]" /> Categories
                         </button>
                       )}
                       <button
                         onClick={addItem}
-                        className="text-[10px] font-bold text-[var(--brand-primary)] bg-[var(--brand-primary)]/5 hover:bg-[var(--brand-primary)]/10 border border-[var(--brand-primary)]/20 px-4 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="text-[10px] font-bold text-[var(--brand-primary)] bg-[var(--brand-primary)]/5 hover:bg-[var(--brand-primary)]/10 border border-[var(--brand-primary)]/20 shrink-0 whitespace-nowrap px-3 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" /> Add Custom Item
                       </button>

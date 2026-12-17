@@ -7,8 +7,10 @@ import type { ProductCategory } from "@/lib/db";
 export type CatalogProduct = { id: string; name: string; desc?: string; price?: number; categoryId?: string | null };
 
 interface Props {
-  /** false until the database has the category tables (migration 0009). */
+  /** false until the database has the category tables . */
   ready: boolean;
+  /** Database update to run when not ready. */
+  migration?: string;
   categories: ProductCategory[];
   products: CatalogProduct[];
   onCreate: (name: string) => Promise<void>;
@@ -29,7 +31,7 @@ const price = (n?: number) => (n ? `₹${n.toLocaleString("en-IN")}` : "No price
 
 /** Billing → Categories popup: create categories and file catalog products under them. */
 export default function CategoryManager(props: Props) {
-  const { ready, categories, products, onCreate, onRename, onDelete, onAssign, onAddProduct, onEditProduct, onClose } = props;
+  const { ready, migration = "0009_product_categories.sql", categories, products, onCreate, onRename, onDelete, onAssign, onAddProduct, onEditProduct, onClose } = props;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -91,7 +93,7 @@ export default function CategoryManager(props: Props) {
         <div className="space-y-4 overflow-y-auto p-4">
       {!ready && (
         <p className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-800">
-          Categories are not switched on yet: the database update 0009_product_categories.sql still needs to be run.
+          Categories are not switched on yet: the database update {migration} still needs to be run.
         </p>
       )}
 

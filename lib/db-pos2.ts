@@ -8,7 +8,11 @@ export type StoredProduct = {
   name: string;
   description: string;
   default_price: number;
+  /** Category it is filed under; undefined on writes means "leave as it is". */
+  category_id?: string | null;
 };
+
+export type ProductCategory = { id: string; name: string };
 
 export type StoredOrderItem = {
   snapshot_name: string;
@@ -49,7 +53,7 @@ const num = (v: unknown) => Number(v ?? 0); // defensive: coerce numeric/int8 to
 export async function getProducts(): Promise<StoredProduct[]> {
   const { data, error } = await sb
     .from("pos2_products")
-    .select("id, name, description, default_price")
+    .select("*")
     .order("created_at", { ascending: true });
   if (error) {
     console.error("Error fetching products from DB:", error);
@@ -60,6 +64,7 @@ export async function getProducts(): Promise<StoredProduct[]> {
     name: r.name,
     description: r.description,
     default_price: num(r.default_price),
+    category_id: r.category_id ?? null,
   }));
 }
 
@@ -70,8 +75,9 @@ export async function addProduct(input: Omit<StoredProduct, "id">): Promise<Stor
       name: input.name,
       description: input.description,
       default_price: input.default_price,
+      ...(input.category_id ? { category_id: input.category_id } : {}),
     })
-    .select("id, name, description, default_price")
+    .select("*")
     .single();
   if (error) throw error;
   return {
@@ -79,6 +85,7 @@ export async function addProduct(input: Omit<StoredProduct, "id">): Promise<Stor
     name: data.name,
     description: data.description,
     default_price: num(data.default_price),
+    category_id: data.category_id ?? null,
   };
 }
 
@@ -92,10 +99,11 @@ export async function updateProduct(
       name: input.name,
       description: input.description,
       default_price: input.default_price,
+      ...(input.category_id !== undefined ? { category_id: input.category_id } : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)
-    .select("id, name, description, default_price")
+    .select("*")
     .maybeSingle();
   if (error) throw error;
   return data
@@ -104,12 +112,44 @@ export async function updateProduct(
         name: data.name,
         description: data.description,
         default_price: num(data.default_price),
+        category_id: data.category_id ?? null,
       }
     : null;
 }
 
 export async function deleteProduct(id: string): Promise<void> {
   const { error } = await sb.from("pos2_products").delete().eq("id", id);
+  if (error) throw error;
+}
+
+// ── Categories ────────────────────────────────────────────────────
+/** ready is false until migration 0010 has created the table. */
+export async function listCategories(): Promise<{ ready: boolean; categories: ProductCategory[] }> {
+  const { data, error } = await sb.from("pos2_product_categories").select("id, name").order("created_at", { ascending: true });
+  if (error) {
+    console.error("Error fetching categories:", error);
+    return { ready: false, categories: [] };
+  }
+  return { ready: true, categories: data ?? [] };
+}
+
+export async function addCategory(name: string): Promise<void> {
+  const { error } = await sb.from("pos2_product_categories").insert({ name });
+  if (error) throw error;
+}
+
+export async function renameCategory(id: string, name: string): Promise<void> {
+  const { error } = await sb.from("pos2_product_categories").update({ name }).eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  const { error } = await sb.from("pos2_product_categories").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function assignCategory(productIds: string[], categoryId: string | null): Promise<void> {
+  const { error } = await sb.from("pos2_products").update({ category_id: categoryId }).in("id", productIds);
   if (error) throw error;
 }
 

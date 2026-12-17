@@ -47,6 +47,33 @@ export async function deleteProductAction(id: string) {
   return db.deleteProduct(id);
 }
 
+export async function listCategoriesAction() {
+  await requireStaff();
+  return db.listCategories();
+}
+
+export async function createCategoryAction(name: string) {
+  await requireBranchAdmin("pos2");
+  if (!name.trim()) throw new Error("Category name is required");
+  await db.addCategory(name.trim());
+}
+
+export async function renameCategoryAction(id: string, name: string) {
+  await requireBranchAdmin("pos2");
+  if (!name.trim()) throw new Error("Category name is required");
+  await db.renameCategory(id, name.trim());
+}
+
+export async function deleteCategoryAction(id: string) {
+  await requireBranchAdmin("pos2");
+  await db.deleteCategory(id);
+}
+
+export async function assignCategoryAction(productIds: string[], categoryId: string | null) {
+  await requireBranchAdmin("pos2");
+  await db.assignCategory(productIds, categoryId);
+}
+
 export async function createOrderAction(order: StoredOrder) {
   await requireStaff();
   await db.saveOrder(order);

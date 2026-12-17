@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, Fragment } from "react";
 import {
   User,
   Receipt,
@@ -62,7 +62,14 @@ import {
   finalizeAdvanceOrderAction,
   cancelAdvanceOrderAction,
   deleteAdvanceOrderAction,
+  listCategoriesAction,
+  createCategoryAction,
+  renameCategoryAction,
+  deleteCategoryAction,
+  assignCategoryAction,
 } from "@/app/pos2/actions";
+import CategoryManager from "@/app/_terminals/category-manager";
+import type { ProductCategory } from "@/lib/db-pos2";
 import PaymentPicker, { initialPayState, payStateError, splitParts, splitTotal, type PayState } from "@/app/_terminals/advance/payment-picker";
 import AdvanceOrdersPanel from "@/app/_terminals/advance/advance-orders-panel";
 import CreateAdvanceModal, { type AdvanceCart } from "@/app/_terminals/advance/create-advance-modal";
@@ -89,13 +96,14 @@ const ADVANCE_ACTIONS: AdvanceActions = {
 import { useBranchTheme } from "@/app/components/branch-theme";
 import SettingsModal, { type SettingsActions } from "@/app/_terminals/settings/settings-modal";
 import type { ShopProfile } from "@/lib/shop";
-import { Palette, Clock as ClockIcon, Wallet, Check as CheckIcon, Eye as EyeIcon, Percent as PercentIcon, CalendarDays as CalendarIcon, Search as SearchIcon } from "lucide-react";
+import { Palette, Clock as ClockIcon, Wallet, Check as CheckIcon, Eye as EyeIcon, Percent as PercentIcon, CalendarDays as CalendarIcon, Search as SearchIcon, Tag as TagIcon } from "lucide-react";
 import OrderDetailsModal from "@/app/_terminals/order-details-modal";
 import BillGeneratedModal from "@/app/_terminals/bill-generated-modal";
 import { PrintSettingsModal } from "@/app/_terminals/advance/shared";
 
 type CatalogItem = {
   id: string;
+  categoryId?: string | null;
   name: string;
   desc?: string;
   price?: number;
@@ -389,6 +397,13 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
   // Distinguishes "still loading" from "genuinely empty", so the picker never
   // flashes a misleading `No items match ""` before the fetch lands.
   const [isCatalogLoading, setIsCatalogLoading] = useState(true);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [categoriesReady, setCategoriesReady] = useState(true);
+  const [newCatCategoryId, setNewCatCategoryId] = useState("");
+  const [newCategoryDraft, setNewCategoryDraft] = useState("");
+  const [showCategoryManager, setShowCategoryManager] = useState(false);
+  // Catalog popover: show one category at a time ("" = all).
+  const [catalogCategory, setCatalogCategory] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [editingCatalogId, setEditingCatalogId] = useState<string | null>(null);
   const [activeInvoiceId, setActiveInvoiceId] = useState<string | null>(null);
@@ -438,8 +453,13 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
           name: p.name,
           desc: p.description,
           price: p.default_price || undefined,
+          categoryId: p.category_id,
         })),
       );
+
+      const categoryData = await listCategoriesAction();
+      setCategories(categoryData.categories);
+      setCategoriesReady(categoryData.ready);
 
       const ordersData = await listOrdersAction();
       setOrders(
@@ -620,8 +640,14 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
 
   const addToCatalog = async () => {
     if (!newCatName.trim()) return;
+    // Once categories exist, the admin files every product under one.
+    if (role === "admin" && categories.length > 0 && !newCatCategoryId) {
+      alert("Choose a category for this product.");
+      return;
+    }
 
     const details = {
+      category_id: newCatCategoryId || (categoriesReady ? null : undefined),
       name: newCatName,
       description: newCatDesc,
       default_price: newCatPrice || 0,
@@ -643,6 +669,7 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
                 name: saved.name,
                 desc: saved.description,
                 price: saved.default_price || undefined,
+                categoryId: saved.category_id,
               }
             : c,
         ),
@@ -664,6 +691,7 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
         name: created.name,
         desc: created.description,
         price: created.default_price || undefined,
+        categoryId: created.category_id,
       },
     ]);
 
@@ -684,6 +712,60 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
     // so a failure can't leave the screen disagreeing with the catalog.
     await deleteProductAction(id);
     setCatalog((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const reloadInventory = async () => {
+    const [productsData, categoryData] = await Promise.all([listProductsAction(), listCategoriesAction()]);
+    setCatalog(productsData.map((p) => ({ id: p.id, name: p.name, desc: p.description, price: p.default_price || undefined, categoryId: p.category_id })));
+    setCategories(categoryData.categories);
+    setCategoriesReady(categoryData.ready);
+  };
+
+  // Filing products shows at once and saves behind the screen; if the save fails, say so
+  // and put the list back to what the database has.
+  const assignInBackground = (ids: string[], categoryId: string | null) => {
+    setCatalog((prev) => prev.map((c) => (ids.includes(c.id) ? { ...c, categoryId } : c)));
+    assignCategoryAction(ids, categoryId).catch(async (err) => {
+      console.error(err);
+      await reloadInventory();
+      alert("The category change could not be saved. Please try again.");
+    });
+  };
+
+  const categoryRank = (id?: string | null) => {
+    const n = categories.findIndex((c) => c.id === id);
+    return n === -1 ? categories.length : n;
+  };
+
+  // Product form: create a category on the spot (or pick it, if the name already exists).
+  const addCategoryFromForm = async () => {
+    const name = newCategoryDraft.trim();
+    if (!name) return;
+    const byName = (list: ProductCategory[]) => list.find((c) => c.name.toLowerCase() === name.toLowerCase());
+    try {
+      let found = byName(categories);
+      if (!found) {
+        await createCategoryAction(name);
+        const data = await listCategoriesAction();
+        setCategories(data.categories);
+        found = byName(data.categories);
+      }
+      if (found) setNewCatCategoryId(found.id);
+      setNewCategoryDraft("");
+    } catch (err) {
+      console.error("Error adding category:", err);
+      alert("Could not add the category. Please try again.");
+    }
+  };
+
+  const openProductForm = (item: CatalogItem | null, categoryId: string | null = null) => {
+    setEditingCatalogId(item?.id ?? null);
+    setCatalogTargetRowId(null);
+    setNewCatName(item?.name ?? "");
+    setNewCatDesc(item?.desc ?? "");
+    setNewCatPrice(item?.price ?? "");
+    setNewCatCategoryId((item ? item.categoryId : categoryId) ?? "");
+    setShowCatalogModal(true);
   };
 
   const subtotal = items.reduce((acc, item) => acc + item.price * item.qty, 0);
@@ -1522,6 +1604,21 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
   return (
     <div className="min-h-screen bg-[var(--brand-bg)] text-[#000000] flex flex-row font-sans overflow-hidden">
       {/* Catalog Modal */}
+      {showCategoryManager && role === "admin" && (
+        <CategoryManager
+          migration="0010_pos2_categories.sql"
+          ready={categoriesReady}
+          categories={categories}
+          products={catalog}
+          onCreate={async (name) => { await createCategoryAction(name); await reloadInventory(); }}
+          onRename={async (id, name) => { await renameCategoryAction(id, name); await reloadInventory(); }}
+          onDelete={async (id) => { await deleteCategoryAction(id); await reloadInventory(); }}
+          onAssign={async (ids, categoryId) => assignInBackground(ids, categoryId)}
+          onAddProduct={(categoryId) => openProductForm(null, categoryId)}
+          onEditProduct={(id) => openProductForm(catalog.find((c) => c.id === id) ?? null)}
+          onClose={() => setShowCategoryManager(false)}
+        />
+      )}
       {showCatalogModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
           <div className="bg-[#FFFFFF] rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.4)] w-full max-w-md overflow-hidden transform scale-100 animate-in zoom-in-95 duration-200">
@@ -1567,6 +1664,37 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
                   value={newCatDesc}
                   onChange={(e) => setNewCatDesc(e.target.value)}
                 />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-[0.15em] mb-2">
+                  Category
+                </label>
+                <select className="minimal-input text-sm cursor-pointer" value={newCatCategoryId} onChange={(e) => setNewCatCategoryId(e.target.value)}>
+                  <option value="">{categories.length ? "Select a category" : "No categories yet"}</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+                {role === "admin" && (
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Or type a new category"
+                      className="minimal-input text-sm flex-1 min-w-0"
+                      value={newCategoryDraft}
+                      onChange={(e) => setNewCategoryDraft(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && addCategoryFromForm()}
+                    />
+                    <button
+                      type="button"
+                      onClick={addCategoryFromForm}
+                      disabled={!newCategoryDraft.trim()}
+                      className="shrink-0 px-4 rounded-lg bg-[var(--brand-primary-dark)] text-[var(--brand-on-primary)] text-[10px] font-bold uppercase tracking-[0.15em] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Add
+                    </button>
+                  </div>
+                )}
               </div>
               <div>
                 <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-[0.15em] mb-2">
@@ -1842,15 +1970,15 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
 
                 {/* Order Items Ledger */}
                 <div className="flex-1 bg-white border border-black/10 rounded-xl shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] transition-all duration-300 flex flex-col overflow-visible">
-                  <div className="flex-shrink-0 flex flex-col sm:flex-row justify-between items-start sm:items-center px-4 sm:px-6 pt-4 sm:pt-6 pb-2 border-b border-transparent gap-4">
-                    <h2 className="text-base font-black flex items-center gap-3 text-[#000000] tracking-tight">
+                  <div className="flex-shrink-0 flex flex-wrap justify-between items-center px-4 sm:px-6 pt-4 sm:pt-6 pb-2 border-b border-transparent gap-3">
+                    <h2 className="text-base font-black flex items-center gap-2 whitespace-nowrap text-[#000000] tracking-tight">
                       <Receipt className="w-4 h-4 text-[var(--brand-primary)]" />
                       Order Items
                     </h2>
-                    <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-start sm:justify-end">
+                    <div className="flex flex-nowrap gap-1.5 max-w-full overflow-x-auto">
                       <button
                         onClick={clearOrder}
-                        className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] hover:bg-[#FFFFFF] border border-black/10 px-4 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] hover:bg-[#FFFFFF] border border-black/10 shrink-0 whitespace-nowrap px-3 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Clear Order
                       </button>
@@ -1860,16 +1988,26 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
                           setNewCatDesc("");
                           setNewCatPrice("");
                           setCatalogTargetRowId(null);
+                          setNewCatCategoryId("");
                           setShowCatalogModal(true);
                         }}
-                        className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] hover:bg-[#FFFFFF] border border-black/10 px-4 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] hover:bg-[#FFFFFF] border border-black/10 shrink-0 whitespace-nowrap px-3 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <PackagePlus className="w-3.5 h-3.5 text-[var(--brand-primary)]" />{" "}
                         Add To Catalog
                       </button>
+                      {role === "admin" && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCategoryManager(true)}
+                          className="text-[10px] font-bold text-[#000000] bg-[#FFFFFF] border border-black/10 shrink-0 whitespace-nowrap px-3 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <TagIcon className="w-3.5 h-3.5 text-[var(--brand-primary)]" /> Categories
+                        </button>
+                      )}
                       <button
                         onClick={addItem}
-                        className="text-[10px] font-bold text-[var(--brand-primary)] bg-[var(--brand-primary)]/5 hover:bg-[var(--brand-primary)]/10 border border-[var(--brand-primary)]/20 px-4 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="text-[10px] font-bold text-[var(--brand-primary)] bg-[var(--brand-primary)]/5 hover:bg-[var(--brand-primary)]/10 border border-[var(--brand-primary)]/20 shrink-0 whitespace-nowrap px-3 py-2 rounded-lg uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" /> Add Custom Item
                       </button>
@@ -1950,13 +2088,22 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
                                     <X className="w-4 h-4" />
                                   </button>
                                 </div>
-                                <div className="max-h-48 overflow-y-auto">
-                                  {catalog.filter((c) =>
+                                {categories.length > 0 && (
+                                  <select value={catalogCategory} onChange={(e) => setCatalogCategory(e.target.value)} className="w-full border-b border-black/10 bg-white px-3 py-2 text-xs font-bold cursor-pointer focus:outline-none" aria-label="Category">
+                                    <option value="">All categories</option>
+                                    {categories.map((c) => (
+                                      <option key={c.id} value={c.id}>{c.name}</option>
+                                    ))}
+                                  </select>
+                                )}
+                                <div className="max-h-72 overflow-y-auto">
+                                  {catalog.filter((c) => !catalogCategory || c.categoryId === catalogCategory).filter((c) =>
                                     c.name
                                       .toLowerCase()
                                       .includes(catalogSearch.toLowerCase()),
                                   ).length > 0 ? (
                                     catalog
+                                      .filter((c) => !catalogCategory || c.categoryId === catalogCategory)
                                       .filter((c) =>
                                         c.name
                                           .toLowerCase()
@@ -1964,9 +2111,16 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
                                             catalogSearch.toLowerCase(),
                                           ),
                                       )
-                                      .map((catItem) => (
+                                      // Listed category by category (in the order they were created), others last.
+                                      .sort((x, y) => categoryRank(x.categoryId) - categoryRank(y.categoryId))
+                                      .map((catItem, idx, list) => (
+                                        <Fragment key={catItem.id}>
+                                        {categories.length > 0 && (idx === 0 || categoryRank(list[idx - 1].categoryId) !== categoryRank(catItem.categoryId)) && (
+                                          <div className="sticky top-0 z-10 border-y border-black/10 bg-[#F4F4F2] px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-[var(--brand-primary-dark)]">
+                                            {categories.find((c) => c.id === catItem.categoryId)?.name ?? "Other items"}
+                                          </div>
+                                        )}
                                         <div
-                                          key={catItem.id}
                                           className="w-full flex items-center border-b border-transparent last:border-0 hover:bg-[#FFFFFF] transition-colors"
                                         >
                                           <button
@@ -2003,6 +2157,7 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
                                                 setNewCatDesc(catItem.desc || "");
                                                 setNewCatPrice(catItem.price || "");
                                                 setEditingCatalogId(catItem.id);
+                                                setNewCatCategoryId(catItem.categoryId ?? "");
                                                 setShowCatalogModal(true);
                                                 setActiveCatalogRowId(null);
                                               }}
@@ -2028,6 +2183,7 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
                                             </button>
                                           </div>
                                         </div>
+                                        </Fragment>
                                       ))
                                   ) : (
                                     <div className="px-4 py-4 text-center">
@@ -2057,6 +2213,7 @@ export default function POS2Billing({ role, userName, shop: initialShop }: Termi
                                           onClick={() => {
                                             setNewCatName(catalogSearch);
                                             setCatalogTargetRowId(item.id);
+                                            setNewCatCategoryId(catalogCategory);
                                             setShowCatalogModal(true);
                                             setActiveCatalogRowId(null);
                                           }}

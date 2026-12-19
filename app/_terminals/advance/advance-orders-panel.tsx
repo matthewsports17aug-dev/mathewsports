@@ -124,7 +124,7 @@ export default function AdvanceOrdersPanel({
   const exportCsv = () => {
     const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
     const rows = [
-      ["Deposit ID", "Date", "Time", "Customer Name", "Mobile Number", "Total", "Paid", "Balance", "Due Date", "Status", "Invoice"],
+      ["Deposit ID", "Date", "Time", "Customer Name", "Mobile Number", "Total", "Paid", "Balance", "Delivery", "Status", "Invoice"],
       ...shown.map((o) => {
         const d = new Date(o.created_at);
         const paid = o.payments.reduce((t, p) => t + p.amount, 0);
@@ -281,7 +281,7 @@ export default function AdvanceOrdersPanel({
         <table className="row-table w-full text-left border-collapse">
           <thead>
             <tr className="bg-[#FFFFFF] border-b border-black/10">
-              {["Deposit ID", "Date & Time", "Customer Name", "Mobile Number", "Total Due", "Due Date"].map((h) => (
+              {["Deposit ID", "Date & Time", "Customer Name", "Mobile Number", "Total Due", "Delivery"].map((h) => (
                 <th key={h} className="px-3 py-4 text-[10px] font-bold text-[#000000] uppercase tracking-widest whitespace-nowrap">{h}</th>
               ))}
               <th className="px-3 py-4 text-[10px] font-bold text-[#000000] uppercase tracking-widest text-right">Status</th>
@@ -324,8 +324,8 @@ export default function AdvanceOrdersPanel({
                         type="date"
                         value={o.delivery_date ?? ""}
                         disabled={busy}
-                        title="Change due date"
-                        aria-label={`Due date for ${o.id}`}
+                        title="Change delivery date"
+                        aria-label={`Delivery date for ${o.id}`}
                         onChange={(e) => {
                           const v = e.target.value || null;
                           run(o.id, () => actions.setDeliveryDate(o.id, v));
@@ -611,7 +611,7 @@ function DetailsModal({ order: o, onClose }: { order: AdvanceOrder; onClose: () 
         </div>
         {(o.delivery_date || o.notes) && (
           <div className="text-xs space-y-1">
-            {o.delivery_date && <p className="font-bold text-[var(--brand-primary-dark)]">Due Date: {fmtDate(o.delivery_date)}</p>}
+            {o.delivery_date && <p className="font-bold text-[var(--brand-primary-dark)]">Delivery: {fmtDate(o.delivery_date)}</p>}
             {o.notes && <p className="text-black/60">Notes: {o.notes}</p>}
           </div>
         )}
@@ -752,7 +752,7 @@ function ReceiveBalanceModal({
             </div>
             {o.delivery_date && (
               <span className="shrink-0 text-right">
-                <span className="block text-[9px] font-black uppercase tracking-wider text-black/40">Due Date</span>
+                <span className="block text-[9px] font-black uppercase tracking-wider text-black/40">Delivery</span>
                 <span className="text-xs font-black text-[var(--brand-primary-dark)]">{fmtDate(o.delivery_date)}</span>
               </span>
             )}

@@ -146,7 +146,7 @@ export function advanceMessage(o: AdvanceOrder, shop: MessageShop, link: string,
   if (inv) lines.push(`🧾 *Invoice No:* ${inv}`);
   lines.push(`📅 *Booked On:* ${when(o.created_at)}`);
   if (o.delivery_date) {
-    lines.push(`🚚 *Due Date:* ${new Date(`${o.delivery_date}T00:00:00`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}`);
+    lines.push(`🚚 *Delivery Date:* ${new Date(`${o.delivery_date}T00:00:00`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}`);
   }
   lines.push(
     "",
